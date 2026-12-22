@@ -146,6 +146,13 @@ const reveal = (p?.win ?? 1) > 1;
   }
   :global(html.js-reveal) .tile.is-printing .tile__caret {
     display: inline-block;
+    animation: tile-caret-blink 0.8s steps(1, end) infinite;
+  }
+  /* Hard on/off blink — steps(1), never an eased fade. */
+  @keyframes tile-caret-blink {
+    50% {
+      visibility: hidden;
+    }
   }
 
   .tile__out {
@@ -170,18 +177,24 @@ const reveal = (p?.win ?? 1) > 1;
 
   const CMD_MS = 600; // command typing cap
   const OUT_MS = 500; // output printing cap
-  const WRAP = /^(UL|OL|DL|DIV|SECTION|FIGURE|ARTICLE|ASTRO-ISLAND)$/;
+  const WRAP = /^(UL|OL|DL|DIV|SECTION|FIGURE|ARTICLE)$/;
+  const SKIP = /^(STYLE|SCRIPT|TEMPLATE|LINK|NOSCRIPT)$/;
 
   type State = { tile: HTMLElement; blocks: HTMLElement[]; timers: number[]; started: boolean };
   const pending = new Map<HTMLElement, State>();
 
   // Printable blocks, in document order: descend through wrapper elements
   // (lists, grids, island wrappers) so rows/cards/paragraphs print one by one.
-  // Very long lists (the heatmap's cells) print as one block.
+  // Very long lists (the heatmap's cells) print as one block. <style>/<script>
+  // never render, so they are skipped (they would waste print steps). Island
+  // wrappers are display:contents — opacity on them does nothing — so they are
+  // always opened up, and dropped when empty.
   function blocksOf(el: Element, depth = 0): HTMLElement[] {
     const out: HTMLElement[] = [];
     for (const kid of Array.from(el.children) as HTMLElement[]) {
-      if (depth < 3 && WRAP.test(kid.tagName) && kid.children.length && kid.children.length <= 12)
+      if (SKIP.test(kid.tagName)) continue;
+      if (kid.tagName === 'ASTRO-ISLAND') out.push(...blocksOf(kid, depth));
+      else if (depth < 3 && WRAP.test(kid.tagName) && kid.children.length && kid.children.length <= 12)
         out.push(...blocksOf(kid, depth + 1));
       else out.push(kid);
     }
@@ -191,6 +204,10 @@ const reveal = (p?.win ?? 1) > 1;
   function hide(tile: HTMLElement) {
     const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
     if (cmd) {
+      // Hold the prompt line at its full height: on narrow screens the
+      // command wraps, and typing it would otherwise push the tile down a line.
+      const line = cmd.parentElement!;
+      line.style.minHeight = `${line.offsetHeight}px`;
       cmd.dataset.full = cmd.textContent ?? '';
       cmd.textContent = '';
     }
@@ -200,14 +217,30 @@ const reveal = (p?.win ?? 1) > 1;
     pending.set(tile, { tile, blocks, timers: [], started: false });
   }
 
+  // Print blocks in one hard cut. Some elements carry their own opacity
+  // transition (global.css gives every <a> one), which would turn the cut into
+  // a fade — so transitions are off for the frame the class comes off.
+  function show(blocks: HTMLElement[]) {
+    const prev = blocks.map((b) => b.style.transition);
+    blocks.forEach((b) => {
+      b.style.transition = 'none';
+      b.classList.remove('rv');
+    });
+    if (blocks.length) void blocks[0].offsetWidth; // commit the style first
+    blocks.forEach((b, i) => (b.style.transition = prev[i]));
+  }
+
   // Show everything now, cancelling any running animation.
   function finish(tile: HTMLElement) {
     const s = pending.get(tile);
     if (!s) return;
     s.timers.forEach((id) => clearTimeout(id));
     const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
-    if (cmd && cmd.dataset.full !== undefined) cmd.textContent = cmd.dataset.full;
-    s.blocks.forEach((b) => b.classList.remove('rv'));
+    if (cmd && cmd.dataset.full !== undefined) {
+      cmd.textContent = cmd.dataset.full;
+      cmd.parentElement!.style.minHeight = '';
+    }
+    show(s.blocks);
     tile.classList.remove('is-printing');
     pending.delete(tile);
   }
@@ -231,7 +264,7 @@ const reveal = (p?.win ?? 1) > 1;
     for (let k = 0; k < steps; k++)
       timers.push(
         window.setTimeout(() => {
-          blocks.slice(k * per, (k + 1) * per).forEach((b) => b.classList.remove('rv'));
+          show(blocks.slice(k * per, (k + 1) * per));
         }, start + k * gap),
       );
     // 3. drop the caret, done
@@ -275,10 +308,23 @@ const reveal = (p?.win ?? 1) > 1;
     );
     pending.forEach((_, tile) => io.observe(tile));
 
-    // Keyboard: tabbing into a tile shows it at once.
+    // A tall tile stays "intersecting" while you scroll through it, so the
+    // observer alone can't tell you've moved on. Once a printing tile's top
+    // leaves the screen, finish it — never make anyone wait for an animation.
+    window.addEventListener(
+      'scroll',
+      () => {
+        for (const s of pending.values())
+          if (s.started && s.tile.getBoundingClientRect().top < 0) finish(s.tile);
+      },
+      { passive: true },
+    );
+
+    // Keyboard: tabbing into a tile shows it at once — and any tile before it,
+    // since a tile with nothing focusable (experience) is jumped straight over.
     document.addEventListener('focusin', (e) => {
       const tile = (e.target as Element).closest?.<HTMLElement>('.tile');
-      if (tile) finish(tile);
+      if (tile) finishUpTo(tile.id);
     });
     // Nav jumps and in-page links: reveal the target before scrolling there.
     document.addEventListener(
