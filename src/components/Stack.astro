@@ -25,51 +25,71 @@ const groups = skills.length
 ---
 
 <Section id="stack" title={t('section.skills.title')} cmd={t('section.skills.cmd')}>
-  <div class="stack">
+  {/* A dense config-file listing (like the `cat skills.toml` the bar runs):
+      one row per group, `[Group]` on the left, items inline on the right.
+      Replaces the 30-pill tag cloud: same data, scannable in one pass. */}
+  <dl class="toml">
     {
       groups.map((group) => (
-        <div class="group">
-          <p class="group__label">{group.label}</p>
-          <ul class="group__tags">
-            {group.items.map((item) => (
-              <li class="tag">{item}</li>
-            ))}
-          </ul>
+        <div class="toml__row">
+          <dt class="toml__key">[{group.label}]</dt>
+          <dd>
+            <ul class="toml__items">
+              {group.items.map((item) => (
+                <li class="toml__item">{item}</li>
+              ))}
+            </ul>
+          </dd>
         </div>
       ))
     }
-  </div>
+  </dl>
 </Section>
 
 <style>
-  .stack {
+  .toml {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: var(--space-8);
+    border-top: 1px solid var(--border);
   }
 
-  .group__label {
-    font-family: var(--font-mono);
-    font-size: var(--text-sm);
-    color: var(--muted);
-    margin-bottom: var(--space-3);
+  .toml__row {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: var(--space-2) var(--space-8);
+    padding-block: var(--space-5);
+    border-bottom: 1px solid var(--border);
   }
 
-  .group__tags {
+  /* Group name in amber, like a TOML table header. */
+  .toml__key {
+    font-size: var(--text-lg);
+    font-weight: var(--weight-bold);
+    color: var(--accent);
+  }
+
+  .toml__items {
     list-style: none;
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    font-size: var(--text-lg);
+    line-height: var(--leading-normal);
+    color: var(--fg);
+  }
+  /* Items separated by a dim middle dot, drawn in CSS so the list stays a
+     clean list for screen readers. */
+  .toml__item:not(:last-child)::after {
+    content: '·';
+    margin-inline: 0.6em;
+    color: var(--dim);
   }
 
-  .tag {
-    font-family: var(--font-mono);
-    font-size: var(--text-xs);
-    color: var(--accent);
-    background-color: var(--accent-dim);
-    padding: var(--space-1) var(--space-3);
-    border-radius: var(--radius-full);
-    border: 1px solid transparent;
+  @media (max-width: 640px) {
+    .toml__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .toml__items {
+      font-size: var(--text-base);
+    }
   }
 </style>

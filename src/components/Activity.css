@@ -13,29 +13,31 @@
   margin-bottom: var(--space-6);
 }
 
-/* ---- Stat cards ---- */
+/* ---- Stats row ---- */
 .gh__stats {
   list-style: none;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: var(--space-4);
   margin-bottom: var(--space-10);
 }
+/* Stats read as one status line split by rules, not four look-alike cards. */
 .stat {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
-  padding: var(--space-4);
-  background-color: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  padding: var(--space-2) var(--space-6);
+  border-left: 1px solid var(--border);
+}
+.stat:first-child {
+  padding-left: 0;
+  border-left: 0;
 }
 .stat__value {
   font-size: var(--text-2xl);
   font-weight: var(--weight-bold);
   color: var(--green);
-  text-shadow: var(--glow-green);
   font-variant-numeric: tabular-nums;
 }
 .stat__label {
@@ -155,14 +157,11 @@
 .lang__track {
   grid-column: 1 / -1;
   height: 6px;
-  border-radius: var(--radius-full);
   background-color: var(--green-dim);
   overflow: hidden;
 }
 .lang__fill {
   display: block;
   height: 100%;
-  border-radius: var(--radius-full);
-  background: linear-gradient(to right, #006d32, #39d353);
-  box-shadow: var(--glow-green);
+  background-color: var(--heat-3);
 }

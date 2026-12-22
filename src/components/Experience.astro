@@ -87,7 +87,7 @@ if (cv.experience.length) {
     position: relative;
     margin-left: 4px;
     padding-left: var(--space-6);
-    padding-bottom: var(--space-8);
+    padding-bottom: var(--space-12);
     border-left: 1px solid var(--border);
   }
   .entry:last-child {
@@ -100,16 +100,12 @@ if (cv.experience.length) {
     top: 0.3em;
     width: 9px;
     height: 9px;
-    border-radius: var(--radius-full);
-    background-color: var(--dim);
+    background-color: var(--dim); /* square cell, like a terminal block */
     /* Punch the node out of the background so the line doesn't show through. */
     box-shadow: 0 0 0 3px var(--bg);
   }
   .entry__node--head {
     background-color: var(--green);
-    box-shadow:
-      0 0 0 3px var(--bg),
-      var(--glow-green);
   }
 
   .entry__period {
@@ -117,11 +113,13 @@ if (cv.experience.length) {
     font-size: var(--text-xs);
     margin-bottom: var(--space-1);
   }
+  /* Role title is the clear third level (after hero name and section bar). */
   .entry__role {
     color: var(--green);
     font-weight: var(--weight-bold);
-    font-size: var(--text-lg);
-    margin-bottom: var(--space-2);
+    font-size: var(--text-xl);
+    line-height: var(--leading-snug);
+    margin-bottom: var(--space-4);
   }
   .entry__bullets {
     list-style: none;
@@ -135,7 +133,7 @@ if (cv.experience.length) {
     position: relative;
     padding-left: var(--space-4);
     color: var(--fg);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     line-height: var(--leading-normal);
   }
   /* Terminal-style bullet marker in amber. */
@@ -146,7 +144,7 @@ if (cv.experience.length) {
     color: var(--accent);
   }
   .entry__stack {
-    color: var(--dim);
-    font-size: var(--text-xs);
+    color: var(--muted);
+    font-size: var(--text-sm);
   }
 </style>
