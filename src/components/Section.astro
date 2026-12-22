@@ -320,10 +320,11 @@ const reveal = (p?.win ?? 1) > 1;
       { passive: true },
     );
 
-    // Keyboard: tabbing into a tile shows it at once.
+    // Keyboard: tabbing into a tile shows it at once — and any tile before it,
+    // since a tile with nothing focusable (experience) is jumped straight over.
     document.addEventListener('focusin', (e) => {
       const tile = (e.target as Element).closest?.<HTMLElement>('.tile');
-      if (tile) finish(tile);
+      if (tile) finishUpTo(tile.id);
     });
     // Nav jumps and in-page links: reveal the target before scrolling there.
     document.addEventListener(
