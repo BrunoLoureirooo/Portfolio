@@ -127,8 +127,8 @@ const { Content } = await render(entry);
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: var(--space-6);
     padding: var(--space-5);
+    /* A filled panel, no border: the tile already frames it. */
     background-color: var(--panel);
-    border: 1px solid var(--border);
     border-radius: var(--radius-md);
   }
 
@@ -138,7 +138,7 @@ const { Content } = await render(entry);
     min-height: 260px;
     overflow: hidden;
     background-color: var(--bg);
-    border: 1px dashed var(--border);
+    border: 1px dashed var(--tile-line);
   }
   .sample__media:has(.sample__media-live) {
     border-style: solid;

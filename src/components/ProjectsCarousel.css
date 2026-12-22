@@ -42,7 +42,7 @@
   gap: var(--space-3);
   padding: var(--space-5);
   background-color: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--tile-line); /* same grey as the tile edge */
   border-radius: var(--radius-md);
   transition: border-color var(--duration-base) var(--ease-out-quart);
 }
