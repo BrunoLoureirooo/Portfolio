@@ -77,7 +77,7 @@ Every pane on the page, in both programs, is a **tile** — a window in a tiling
 
 ## §4 — Entry moment
 
-Shown when `data-view='ask'` (first visit, or `startView` pinned to `ask`). **Not a modal** — an in-terminal boot/`whoami` sequence: the title bar + clock stay visible, nav hidden. Dim `Last login` → `whoami` prompt → big green glowing **"Hi, I'm Bruno"** → one-line positioning sentence → `./welcome.sh --select-audience` with a blinking caret → two real `<button>` cards:
+Shown when `data-view='ask'` (first visit, or `startView` pinned to `ask`). **Not a modal** — an in-terminal boot/`whoami` sequence: the title bar + clock stay visible, nav hidden. Dim `Last login` → `whoami` prompt → big green **"Hi, I'm Bruno"** (no glow; `--glow-name` is the hero name only) → one-line positioning sentence → `./welcome.sh --select-audience` with a blinking caret → two real `<button>` cards:
 
 - **▸ recruiter** — green-leaning, footer chip `$ open ~/dev`.
 - **▸ client** — amber-leaning, footer chip `$ open ~/studio`.
