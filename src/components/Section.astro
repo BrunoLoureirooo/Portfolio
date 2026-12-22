@@ -271,14 +271,16 @@ const reveal = (p?.win ?? 1) > 1;
     timers.push(window.setTimeout(() => finish(tile), start + steps * gap + 250));
   }
 
-  // Finish the tile holding `id`, plus every pending tile before it on the
-  // page (a jump scrolls past them; nobody should land on blank tiles).
+  // Finish the tile holding `id`, every pending tile before it on the page
+  // (a jump scrolls past them; nobody should land on blank tiles), and the
+  // tiles sharing its slice (they sit beside it on screen).
   function finishUpTo(id: string) {
     const target = id && document.getElementById(id)?.closest<HTMLElement>('.tile');
     if (!target) return;
+    const row = target.closest('.slice');
     for (const tile of [...pending.keys()]) {
       const before = tile.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING;
-      if (tile === target || before) finish(tile);
+      if (tile === target || before || (row && tile.closest('.slice') === row)) finish(tile);
     }
   }
 
