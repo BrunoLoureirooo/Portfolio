@@ -207,6 +207,9 @@ export const ui = {
     'chrome.clock': 'Current time',
     'chrome.close': 'Back to audience selection',
     'lang.aria': 'Language',
+
+    // Experience: collapsed role rows preview a few skills from the bullets.
+    'experience.skills': 'Key skills',
   },
   pt: {
     'nav.cv': '$ wget cv.pdf',
@@ -370,5 +373,7 @@ export const ui = {
     'chrome.clock': 'Hora atual',
     'chrome.close': 'Voltar à seleção de público',
     'lang.aria': 'Idioma',
+
+    'experience.skills': 'Competências-chave',
   },
 } as const;

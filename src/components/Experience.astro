@@ -16,7 +16,22 @@ type Entry = {
   company: string;
   bullets: string[];
   stack: string[];
+  chips: string[]; // 4–6 skills previewed on the collapsed row
 };
+
+// Chips prefer the CV's bold terms (highlights), topped up from the inferred
+// stack when a role has fewer than 4; case-insensitive de-dupe, max 6.
+function chipsOf(highlights: string[], stack: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const term of [...highlights, ...(highlights.length < 4 ? stack : [])]) {
+    const key = term.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(term.trim());
+  }
+  return out.slice(0, 6);
+}
 
 const yearOf = (mmYYYY: string) => mmYYYY.split('/')[1] ?? mmYYYY;
 
@@ -32,6 +47,7 @@ if (cv.experience.length) {
     company: r.company,
     bullets: r.bullets,
     stack: r.stack,
+    chips: chipsOf(r.highlights, r.stack),
   }));
 } else {
   const coll = (await getCollection('experience')).sort(
@@ -43,6 +59,7 @@ if (cv.experience.length) {
     company: e.data.company,
     bullets: [e.data.description],
     stack: e.data.stack,
+    chips: chipsOf([], e.data.stack),
   }));
 }
 ---
@@ -56,18 +73,40 @@ if (cv.experience.length) {
             class:list={['entry__node', { 'entry__node--head': idx === 0 }]}
             aria-hidden="true"
           />
-          <p class="entry__period">{entry.period}</p>
-          <h3 class="entry__role">
-            {entry.title} @ {entry.company}
-          </h3>
-          <ul class="entry__bullets">
-            {entry.bullets.map((b) => (
-              <li>{b}</li>
-            ))}
-          </ul>
-          {entry.stack.length > 0 && (
-            <p class="entry__stack">{entry.stack.join(' · ')}</p>
-          )}
+          {/* Native disclosure, collapsed by default (no `open`): works with
+              no JS, Enter/Space toggle it, screen readers announce the state. */}
+          <details class="role">
+            <summary class="role__summary">
+              <span class="role__marker" aria-hidden="true" />
+              <span class="role__head">
+                <span class="entry__period">{entry.period}</span>
+                <h3 class="entry__role">
+                  {entry.title} @ {entry.company}
+                </h3>
+                {entry.chips.length > 0 && (
+                  <span class="role__chips">
+                    <span class="sr-only">{t('experience.skills')}: </span>
+                    {entry.chips.map((c, i) => (
+                      <span class="chip" title={c}>
+                        {c}
+                        {i < entry.chips.length - 1 && <span class="sr-only">, </span>}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </span>
+            </summary>
+            <div class="role__body">
+              <ul class="entry__bullets">
+                {entry.bullets.map((b) => (
+                  <li>{b}</li>
+                ))}
+              </ul>
+              {entry.stack.length > 0 && (
+                <p class="entry__stack">{entry.stack.join(' · ')}</p>
+              )}
+            </div>
+          </details>
         </li>
       ))
     }
@@ -87,7 +126,7 @@ if (cv.experience.length) {
     position: relative;
     margin-left: 4px;
     padding-left: var(--space-6);
-    padding-bottom: var(--space-12);
+    padding-bottom: var(--space-8);
     border-left: 1px solid var(--border);
   }
   .entry:last-child {
@@ -109,6 +148,7 @@ if (cv.experience.length) {
   }
 
   .entry__period {
+    display: block;
     color: var(--accent);
     font-size: var(--text-xs);
     margin-bottom: var(--space-1);
@@ -119,7 +159,7 @@ if (cv.experience.length) {
     font-weight: var(--weight-bold);
     font-size: var(--text-xl);
     line-height: var(--leading-snug);
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--space-3);
   }
   .entry__bullets {
     list-style: none;
@@ -146,5 +186,70 @@ if (cv.experience.length) {
   .entry__stack {
     color: var(--muted);
     font-size: var(--text-sm);
+  }
+  /* --- Collapsible role row --- */
+  /* Drop the browser triangle; the [+]/[-] marker replaces it. */
+  .role__summary {
+    display: flex;
+    gap: var(--space-3);
+    align-items: baseline;
+    list-style: none;
+    cursor: pointer;
+  }
+  .role__summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Square ring, offset clear of the text (radius tokens are 0). */
+  .role__summary:focus-visible {
+    outline-offset: 4px;
+  }
+  .role__marker {
+    flex: none;
+    color: var(--accent);
+    font-size: var(--text-sm);
+  }
+  .role__marker::before {
+    content: '[+]';
+  }
+  .role[open] > .role__summary .role__marker::before {
+    content: '[-]';
+  }
+  .role__head {
+    min-width: 0; /* lets long chips truncate instead of widening the row */
+  }
+  .role__summary:hover .entry__role {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Skill chips: square, hairline-bordered, no fill or glow. Long terms
+     ("JWT claims-based authentication") end in an ellipsis; the full text
+     stays in the DOM for screen readers and in the title tooltip. */
+  .role__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .chip {
+    max-width: 26ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0.1em 0.6em;
+    border: 1px solid var(--tile-line);
+    color: var(--muted);
+    font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  .role__body {
+    padding-top: var(--space-4);
+  }
+
+  /* Reveal safety: a role someone opened or focused is always visible, even
+     if its row is still waiting to print (beats html.js-reveal .rv). */
+  :global(html.js-reveal) .entry.rv:has(> .role[open]),
+  :global(html.js-reveal) .entry.rv:focus-within {
+    opacity: 1 !important;
   }
 </style>
