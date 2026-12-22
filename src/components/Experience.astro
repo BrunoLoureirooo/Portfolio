@@ -19,12 +19,17 @@ type Entry = {
   chips: string[]; // 4–6 skills previewed on the collapsed row
 };
 
-// Chips prefer the CV's bold terms (highlights), topped up from the inferred
-// stack when a role has fewer than 4; case-insensitive de-dupe, max 6.
+// Chips prefer the CV's short bold terms (skills like "xUnit", "EKS"); long
+// bold phrases ("JWT claims-based authentication") and then the inferred stack
+// only top up a role with fewer than 4. Case-insensitive de-dupe, max 6.
+const SHORT = 20;
 function chipsOf(highlights: string[], stack: string[]): string[] {
+  const short = highlights.filter((h) => h.trim().length <= SHORT);
+  const long = highlights.filter((h) => h.trim().length > SHORT);
+  const pool = short.length < 4 ? [...short, ...long] : short;
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const term of [...highlights, ...(highlights.length < 4 ? stack : [])]) {
+  for (const term of [...pool, ...(pool.length < 4 ? stack : [])]) {
     const key = term.trim().toLowerCase();
     if (!key || seen.has(key)) continue;
     seen.add(key);
@@ -222,19 +227,16 @@ if (cv.experience.length) {
     text-underline-offset: 0.2em;
   }
 
-  /* Skill chips: square, hairline-bordered, no fill or glow. Long terms
-     ("JWT claims-based authentication") end in an ellipsis; the full text
-     stays in the DOM for screen readers and in the title tooltip. */
+  /* Skill chips: square, hairline-bordered, no fill or glow. A rare long
+     term wraps inside its chip instead of being cut off. */
   .role__chips {
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
   }
   .chip {
-    max-width: 26ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     padding: 0.1em 0.6em;
     border: 1px solid var(--tile-line);
     color: var(--muted);

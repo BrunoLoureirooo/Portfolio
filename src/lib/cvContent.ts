@@ -226,7 +226,7 @@ async function extractCvLines(file: string): Promise<Line[]> {
 // line); whitespace pieces don't break a run. Terms with a digit are metrics
 // ("1/4 of the time", "200+ endpoints"), not skills, so they're dropped
 // unless they're a known tech name (".NET 8"). Deduped, in reading order.
-function boldTerms(segs: Seg[], max = 5): string[] {
+function boldTerms(segs: Seg[], max = 12): string[] {
   const runs: string[] = [];
   let cur = '';
   for (const { str, bold } of segs) {
