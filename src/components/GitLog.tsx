@@ -21,7 +21,7 @@ export default function GitLog({ initial, locale }: Props) {
   const t = useTranslations(locale);
 
   return (
-    <ol class="gitlog" aria-label={t('hero.log.label')}>
+    <ol class="gitlog" aria-label={t('gitlog.label')}>
       {commits.map((c) => (
         <li class="gitlog__row" key={c.hash}>
           <span class="gitlog__hash">{c.hash}</span>

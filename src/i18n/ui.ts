@@ -151,9 +151,9 @@ export const ui = {
     'hero.link.github': '~/github',
     'hero.link.email': '↳ email',
     'hero.link.resume': 'resume.pdf ↓',
-    // Right-hand hero pane: live commit log (HeroLog.tsx).
-    'hero.log.label': 'Recent commits on GitHub',
-    'hero.log.cmd': 'git log --all --oneline',
+    // Git log tile beside Activity in window 3 (GitLog.tsx).
+    'gitlog.label': 'Recent commits on GitHub',
+    'gitlog.cmd': 'git log --all --oneline',
 
     // Footer. `exit` and the link labels are terminal/proper-noun constants;
     // the closed-connection line and the sign-off translate.
@@ -323,8 +323,8 @@ export const ui = {
     'hero.link.github': '~/github',
     'hero.link.email': '↳ email',
     'hero.link.resume': 'resume.pdf ↓',
-    'hero.log.label': 'Commits recentes no GitHub',
-    'hero.log.cmd': 'git log --all --oneline',
+    'gitlog.label': 'Commits recentes no GitHub',
+    'gitlog.cmd': 'git log --all --oneline',
 
     'footer.exit': 'exit',
     'footer.closed': 'Ligação a brunoloureiro.dev terminada.',
