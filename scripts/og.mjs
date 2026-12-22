@@ -60,8 +60,9 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <!-- name -->
   <text x="128" y="312" font-family="${FONT}" font-size="80" font-weight="700" fill="${C.green}" filter="url(#glow)">Bruno Loureiro</text>
 
-  <!-- tagline -->
-  <text x="130" y="378" font-family="${FONT}" font-size="32" fill="${C.accent}">Backend developer · .NET / JVM</text>
+  <!-- tagline: the CV headline (public/CV.pdf), copied by hand — re-run
+       \`pnpm og\` when the CV headline changes. -->
+  <text x="130" y="378" font-family="${FONT}" font-size="30" fill="${C.accent}">Full stack developer who made the leap into DevOps</text>
 
   <!-- status + domain footer -->
   <circle cx="138" cy="468" r="7" fill="${C.dotGreen}"/>
