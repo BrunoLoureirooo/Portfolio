@@ -12,16 +12,16 @@ import { writeFile } from 'node:fs/promises';
 const C = {
   page: '#060806',
   screen: '#0a0a0a',
-  panel: '#0e120f',
-  border: '#2a392d', // --tile-line: the window reads as a tile
-  green: '#6fd987',
-  fg: '#c4e6c8',
-  muted: '#6f8f74',
-  dim: '#68876d',
+  panel: '#0d110d',
+  border: '#2e4a2e', // --tile-line: the window reads as a tile
+  green: '#00cc00',
+  fg: '#bfe8bf',
+  muted: '#5a965a',
+  dim: '#528c52',
   accent: '#dcae5f',
-  red: '#ff5f56',
-  yellow: '#ffbd2e',
-  dotGreen: '#27c93f',
+  red: '#c9706a',
+  yellow: '#c9a35f',
+  dotGreen: '#3fa03f',
 };
 
 const FONT = "'JetBrains Mono','DejaVu Sans Mono','Liberation Mono',monospace";
