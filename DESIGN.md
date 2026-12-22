@@ -27,7 +27,7 @@ Dark phosphor. sRGB hex. v3.1: the user overrode the old "committed by brief" co
 | (page bg) | `#060806` | Behind the window — faint green radial glow at top |
 | `--panel` | `#0e120f` | Strips, stat boxes |
 | `--border` | `#1d261f` | Hairline rules inside a tile (table rows) — never between sections (1.27:1, decorative) |
-| `--tile-line` | `#2a392d` | Inactive tile border (1.62:1, decorative) |
+| `--tile-line` | `#36493a` | Inactive tile border (2.05:1, decorative) |
 | `--green` | `#6fd987` | Primary: prompts, headings, key accents, active tile border — **11.27:1** (10.75 on panel) |
 | `--fg` | `#c4e6c8` | Body text, soft mint — **14.61:1** (13.94 on panel) |
 | `--muted` | `#6f8f74` | Secondary text, labels, inactive tile labels — **5.52:1** (5.27 on panel), AA body |
@@ -64,7 +64,7 @@ Every pane on the page, in both programs, is a **tile** — a window in a tiling
 |-------|-------|------|
 | `--tile-gap` | `0.625rem` (10px) | `gaps_in`: between tiles, and between slices |
 | `--tile-gap-out` | `clamp(10px, 1.6vw, 20px)` | `gaps_out`: tiles to the window edge (the footer aligns to it) |
-| `--tile-line` / `--tile-border` | `#2a392d` / `1px solid` | Inactive tile border |
+| `--tile-line` / `--tile-border` | `#36493a` / `1px solid` | Inactive tile border |
 | `--tile-line-active` | `--green` | Active (in-view) tile border |
 | `--tile-pad` | `clamp(1rem, 2.4vw, 2.5rem)` | Inside a tile |
 

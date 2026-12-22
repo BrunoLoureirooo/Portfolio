@@ -132,7 +132,7 @@
      The tile in view (or under the pointer) gets the active border. */
   --tile-gap: 0.625rem;                    /* gaps_in, 10px */
   --tile-gap-out: clamp(10px, 1.6vw, 20px); /* gaps_out */
-  --tile-line: #2a392d;                    /* inactive border */
+  --tile-line: #36493a;                    /* inactive border (2.05:1 on bg) */
   --tile-line-active: var(--green);        /* focused-window border */
   --tile-border: 1px solid var(--tile-line);
   --tile-pad: clamp(var(--space-4), 2.4vw, var(--space-10)); /* inside a tile */
