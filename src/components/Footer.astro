@@ -34,13 +34,13 @@ const { contact } = await getCvContent(Astro.currentLocale);
 </footer>
 
 <style>
-  .footer {
-    border-top: 1px solid var(--border);
-  }
+  /* No rule above the footer: the tile gap is the page's only separator.
+     Inline padding matches the tiles' outer gap so the text lines up with
+     the tile edges above. */
   .footer__inner {
     max-width: var(--container);
     margin-inline: auto;
-    padding: var(--space-12) var(--space-6);
+    padding: var(--space-12) var(--tile-gap-out);
   }
 
   .footer__exit {
