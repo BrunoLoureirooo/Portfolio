@@ -1,11 +1,13 @@
 ---
-// Hero — the 10-second hook. Terminal-framed identity: prompt line, big
-// glowing green name, an amber typewriter tagline, a neofetch panel, and
-// quick links. See docs/features/hero.md for the full spec.
+// Hero — the 10-second hook, laid out as two tmux panes (window 0):
+//   left  (active, green border): `whoami` → huge block-letter name, amber
+//         typewriter tagline, key/value facts, square action blocks;
+//   right: HeroLog island — live `git log` from GitHub (proof of work up front).
+// See docs/features/terminal-workspace.md (and hero.md for the v1 spec).
 //
-// Motion (per /design-motion-principles, Jakub-weighted): a subtle
-// materialize entrance, a typed-on tagline, and one blinking caret. All
-// reduced-motion paths live in this component's <style>/<script>.
+// Motion: the `whoami` command types, then the left pane's output attaches,
+// then the log pane, then the tagline types. Everything is in the HTML from
+// the start; motion only plays over it. Fully static under reduced motion.
 
 import { cvPath } from '../lib/cv';
 import { getCvContent } from '../lib/cvContent';
@@ -13,6 +15,8 @@ import { getIdentity, lastLoginLine } from '../lib/identity';
 import { getGitHubData } from '../lib/github';
 import { useTranslations } from '../i18n/utils';
 import { available } from '../config';
+import { blockName } from '../lib/blockFont';
+import HeroLog from './HeroLog';
 
 // Picks /CV.pdf or /CV_PT.pdf based on the current route's locale.
 const cvHref = cvPath(Astro.currentLocale);
@@ -28,7 +32,6 @@ const id = await getIdentity(Astro.currentLocale);
 const gh = await getGitHubData();
 
 const name = id.name || 'Bruno Loureiro';
-const initials = id.initials || 'BL';
 const tagline = id.headline || t('hero.tagline');
 
 // "Last login" banner stamped with the build time (see lastLoginLine).
@@ -51,35 +54,47 @@ const info = [
   { k: 'hero.nf.location', v: t('hero.nf.location.value') },
   { k: 'hero.nf.langs', v: langs },
 ] as const;
+
+// The name drawn in █ block letters (one word per line). `cols` = widest line
+// in characters; CSS uses it to size the letters so the name fills the pane.
+const block = blockName(name);
+
+// The log pane only needs commits + two totals; trim the heavy fields
+// (heatmap cells, projects) so they aren't serialised into the page twice.
+const logData = { ...gh, cells: [], projects: [] };
 ---
 
-<section class="hero" id="hero" aria-label="Introduction">
-  <div class="hero__inner">
-    <p class="hero__lastlogin">{lastLogin}</p>
+<section class="hero" id="hero" aria-labelledby="hero-name">
+  <div class="hero__panes">
+    <div class="pane pane--main">
+      <p class="hero__lastlogin">{lastLogin}</p>
 
-    <p class="hero__cmd">
-      <span class="hero__user">bruno@portfolio</span><span class="hero__mark"
-        >:~$</span
-      > {t('hero.cmd')}
-    </p>
+      <p class="hero__cmd">
+        <span class="hero__user">bruno@portfolio</span><span class="hero__mark"
+          >:~$</span
+        > <span data-type-cmd>{t('hero.cmd')}</span>
+      </p>
 
-    <h1 class="hero__name">{name}</h1>
+      <div class="pane__out">
+        {/* Real text for screen readers, search and copy; the block letters are
+            decoration. aria-label pins the accessible name to the plain name. */}
+        <h1 class="hero__name" id="hero-name" aria-label={name}>
+          <span class="sr-only">{name}</span>
+          <span class="hero__block" aria-hidden="true" style={`--cols: ${block.cols}`}>
+            {block.words.map((rows) => <span class="hero__word">{rows.join('\n')}</span>)}
+          </span>
+        </h1>
 
-    <p class="hero__tagline" data-typewriter>
-      <span class="hero__tagline-text">{tagline}</span><span
-        class="caret"
-        aria-hidden="true"></span>
-    </p>
+        <p class="hero__tagline" data-typewriter>
+          <span class="hero__tagline-text">{tagline}</span><span
+            class="caret"
+            aria-hidden="true"></span>
+        </p>
 
-    <div class="neofetch">
-      <div class="neofetch__logo" aria-hidden="true">{initials}</div>
-      <div class="neofetch__body">
-        {/* neofetch's title line: user@host + a separator rule, like the real tool */}
-        <p class="neofetch__host">bruno@portfolio</p>
-        <dl class="neofetch__info">
+        <dl class="hero__facts">
           {
             info.map((row) => (
-              <div class="neofetch__row">
+              <div class="hero__fact">
                 <dt>{t(row.k)}</dt>
                 <dd>{row.v}</dd>
               </div>
@@ -87,98 +102,80 @@ const info = [
           }
           {
             available && (
-              <div class="neofetch__row neofetch__row--status">
+              <div class="hero__fact hero__fact--status">
                 <dt>{t('hero.nf.status')}</dt>
                 <dd>
-                  <span class="neofetch__dot" aria-hidden="true" />
+                  <span class="hero__dot" aria-hidden="true" />
                   {t('hero.nf.status.value')}
                 </dd>
               </div>
             )
           }
         </dl>
+
+        <ul class="hero__links">
+          <li>
+            <a class="blk blk--amber" href={cvHref} download>{t('hero.link.resume')}</a>
+          </li>
+          <li>
+            <a class="blk" href={contact.github} rel="me">{t('hero.link.github')}</a>
+          </li>
+          <li>
+            <a class="blk" href={`mailto:${contact.email}`}>{t('hero.link.email')}</a>
+          </li>
+        </ul>
       </div>
     </div>
 
-    <ul class="hero__links">
-      <li>
-        <a class="pill" href={contact.github} rel="me">
-          {t('hero.link.github')}
-        </a>
-      </li>
-      <li>
-        <a class="pill" href={`mailto:${contact.email}`}>{t('hero.link.email')}</a>
-      </li>
-      <li>
-        <a class="pill pill--amber" href={cvHref} download>{t('hero.link.resume')}</a>
-      </li>
-    </ul>
+    <div class="pane pane--log">
+      {/* client:idle — hydrate once the main thread is free; it's above the fold
+          but not urgent (the build-time commits are already in the HTML). */}
+      <HeroLog client:idle initial={logData} locale={Astro.currentLocale} />
+    </div>
   </div>
 </section>
 
 <style>
   .hero {
-    min-height: 78vh;
+    padding: var(--space-6) var(--gutter) var(--space-24);
+  }
+
+  /* ---- tmux panes: active pane (left, green border) + log pane ----
+     Fills the first viewport on desktop (minus the sticky chrome) so the
+     hero isn't a small block floating in empty space. */
+  .hero__panes {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+    gap: var(--space-2);
+    min-height: min(54rem, calc(100svh - 9rem));
+  }
+
+  .pane {
+    min-width: 0;
+    padding: var(--space-6) clamp(var(--space-4), 2.5vw, var(--space-10));
+    border: 1px solid var(--border);
+  }
+  /* tmux draws the active pane's border in green. */
+  .pane--main {
     display: flex;
-    align-items: center;
-    padding-block: var(--space-16) var(--space-12);
+    flex-direction: column;
+    border-color: var(--green);
   }
-
-  .hero__inner {
-    width: 100%;
-    max-width: var(--container);
-    margin-inline: auto;
-    padding-inline: var(--space-6);
-  }
-
-  /* Entrance: subtle materialize, lightly staggered. `backwards` fill holds
-     the from-state during the delay so nothing flashes in at full opacity. */
-  .hero__inner > * {
-    animation: hero-enter 450ms var(--ease-out-quart) backwards;
-    animation-delay: calc(var(--i, 0) * 70ms);
-  }
-  .hero__inner > *:nth-child(1) {
-    --i: 0;
-  }
-  .hero__inner > *:nth-child(2) {
-    --i: 1;
-  }
-  .hero__inner > *:nth-child(3) {
-    --i: 2;
-  }
-  .hero__inner > *:nth-child(4) {
-    --i: 3;
-  }
-  .hero__inner > *:nth-child(5) {
-    --i: 4;
-  }
-  .hero__inner > *:nth-child(6) {
-    --i: 5;
-  }
-
-  @keyframes hero-enter {
-    from {
-      opacity: 0;
-      transform: translateY(8px);
-      filter: blur(4px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-      filter: blur(0);
-    }
+  .pane--log {
+    display: flex;
+    flex-direction: column;
   }
 
   .hero__lastlogin {
-    font-size: var(--text-sm);
+    font-size: var(--text-xs);
     color: var(--dim);
-    margin-bottom: var(--space-3);
+    margin-bottom: var(--space-2);
   }
 
   .hero__cmd {
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     color: var(--fg);
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-6);
   }
   .hero__user {
     color: var(--green);
@@ -187,22 +184,39 @@ const info = [
     color: var(--accent);
   }
 
-  /* Green is the hero: the name is the one bright-green glowing display line. */
+  /* ---- The name: block letters sized to the pane ----
+     The h1 is a size container; each █ cell is 0.6em wide (JetBrains Mono's
+     advance), so font-size = width / columns / 0.6 makes the widest word fill
+     the pane. Capped so it stays a display line, not a wall. The name is the
+     ONLY glowing element on the page. */
   .hero__name {
-    font-size: var(--text-hero);
-    font-weight: var(--weight-bold);
-    letter-spacing: var(--tracking-tight);
+    container-type: inline-size;
+    margin-bottom: var(--space-6);
     color: var(--green);
-    text-shadow: var(--glow-green);
-    margin-bottom: var(--space-4);
+    font-weight: var(--weight-regular);
+  }
+  .hero__block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    font-size: min(calc(100cqi / var(--cols) / 0.602), 1.5rem);
+    line-height: 1;
+    letter-spacing: 0;
+    white-space: pre;
+    text-shadow: var(--glow-name);
+  }
+  .hero__word {
+    display: block;
   }
 
   .hero__tagline {
     font-size: var(--text-xl);
+    line-height: var(--leading-snug);
     color: var(--accent);
-    margin-bottom: var(--space-10);
-    /* Reserve line height so the typed text doesn't reflow the layout. */
+    margin-bottom: var(--space-8);
+    /* Reserve the line so typing doesn't reflow the layout. */
     min-height: 1.4em;
+    max-width: 40ch;
   }
 
   /* Block caret — terminal idiom. step-end gives a hard on/off blink. */
@@ -215,7 +229,6 @@ const info = [
     vertical-align: text-bottom;
     animation: caret-blink 1.06s step-end infinite;
   }
-
   @keyframes caret-blink {
     0%,
     50% {
@@ -227,84 +240,29 @@ const info = [
     }
   }
 
-  /* ---- Neofetch panel ---- */
-  .neofetch {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-10);
+  /* ---- whoami facts: a compact `key  value` listing, two columns wide ---- */
+  .hero__facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+    gap: var(--space-2) var(--space-8);
     margin-bottom: var(--space-8);
-    padding: var(--space-5);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-md);
-    background-color: var(--panel);
-    box-shadow: var(--glow-window);
-  }
-
-  .neofetch__logo {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 116px;
-    height: 116px;
-    border: 1px solid var(--green-line);
-    border-radius: var(--radius-sm);
-    /* One-off display glyph: larger than the 2xl scale so the initials fill
-       the box the way neofetch's ASCII logo does. */
-    font-size: 2.25rem;
-    font-weight: var(--weight-bold);
-    letter-spacing: 0.05em;
-    color: var(--green);
-    text-shadow: var(--glow-green);
-  }
-
-  .neofetch__body {
-    flex: 1 1 240px;
-    display: flex;
-    flex-direction: column;
-  }
-
-  /* neofetch title line: dim user@host with a green hairline beneath it. */
-  .neofetch__host {
-    width: fit-content;
-    margin-bottom: var(--space-3);
-    padding-bottom: var(--space-2);
-    font-size: var(--text-sm);
-    color: var(--muted);
-    border-bottom: 1px solid var(--green-line);
-  }
-
-  .neofetch__info {
-    display: grid;
-    gap: var(--space-2);
     font-size: var(--text-sm);
   }
-  .neofetch__row {
+  .hero__fact {
     display: grid;
-    grid-template-columns: 5.5em 1fr;
+    grid-template-columns: 6.5em 1fr;
     gap: var(--space-3);
   }
-  .neofetch__row dt {
-    color: var(--green);
+  .hero__fact dt {
+    color: var(--muted);
   }
-  .neofetch__row dd {
+  .hero__fact dd {
     color: var(--fg);
   }
-  /* Colon separator pinned to the value-column start, so colons align down
-     the list regardless of label width — the neofetch `label : value` look. */
-  .neofetch__row dd::before {
-    content: ':';
-    margin-right: 0.6em;
-    color: var(--dim);
-  }
-  /* Blank line before Status — neofetch sets the status/uptime block apart. */
-  .neofetch__row--status {
-    margin-top: var(--space-3);
-  }
-  .neofetch__row--status dd {
+  .hero__fact--status dd {
     color: var(--status-available);
   }
-  .neofetch__dot {
+  .hero__dot {
     display: inline-block;
     width: 0.55em;
     height: 0.55em;
@@ -314,50 +272,149 @@ const info = [
     vertical-align: middle;
   }
 
-  /* ---- Quick links ---- */
+  /* ---- Actions: square blocks. Resume = the one amber reverse block. ---- */
   .hero__links {
     list-style: none;
     padding: 0;
+    margin-top: auto;
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-3);
   }
-
-  .pill {
+  .blk {
     display: inline-block;
+    padding: var(--space-3) var(--space-5);
     font-size: var(--text-sm);
-    color: var(--fg);
+    font-weight: var(--weight-bold);
+    color: var(--green);
     text-decoration: none;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-full);
-    padding: var(--space-2) var(--space-4);
+    border: 1px solid var(--green);
     transition:
       color var(--duration-base) var(--ease-out-quart),
-      border-color var(--duration-base) var(--ease-out-quart),
-      box-shadow var(--duration-base) var(--ease-out-quart);
+      background-color var(--duration-base) var(--ease-out-quart);
   }
-  .pill:hover,
-  .pill:focus-visible {
-    color: var(--green);
-    border-color: var(--green);
-    box-shadow: var(--glow-green);
+  .blk:hover {
+    color: var(--rev-fg);
+    background-color: var(--rev-bg);
     text-decoration: none;
   }
-  /* Amber resume pill: the one amber CTA among the links. */
-  .pill--amber {
-    color: var(--accent);
+  .blk--amber {
+    color: var(--rev-fg);
+    background-color: var(--rev-accent-bg);
     border-color: var(--accent);
   }
-  .pill--amber:hover,
-  .pill--amber:focus-visible {
-    color: var(--bg);
-    background-color: var(--accent);
-    border-color: var(--accent);
-    box-shadow: none;
+  .blk--amber:hover {
+    color: var(--accent);
+    background-color: transparent;
   }
 
-  /* ---- Reduced motion: no materialize, no blink, caret pinned solid ---- */
+  /* ---- Log pane (HeroLog island). :global because Astro scopes styles to
+     this file and the island's markup is rendered by Preact. ---- */
+  .pane--log :global(.herolog) {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    font-size: var(--text-xs);
+  }
+  .pane--log :global(.herolog__cmd) {
+    display: flex;
+    gap: var(--space-2);
+    align-items: baseline;
+    margin-bottom: var(--space-5);
+    font-size: var(--text-sm);
+    color: var(--fg);
+  }
+  .pane--log :global(.herolog__mark) {
+    color: var(--accent);
+  }
+  /* live / mock tag: a small reverse-video cell at the end of the line. */
+  .pane--log :global(.herolog__tag) {
+    margin-left: auto;
+    padding: 0 var(--space-2);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .pane--log :global(.herolog__tag.is-live) {
+    color: var(--rev-fg);
+    background-color: var(--rev-bg);
+    border-color: var(--rev-bg);
+  }
+  .pane--log :global(.herolog__list) {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--space-4);
+  }
+  .pane--log :global(.herolog__row) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: var(--space-1) var(--space-3);
+  }
+  .pane--log :global(.herolog__hash) {
+    color: var(--accent);
+  }
+  .pane--log :global(.herolog__repo) {
+    color: var(--green);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pane--log :global(.herolog__meta) {
+    color: var(--dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .pane--log :global(.herolog__msg) {
+    grid-column: 1 / -1;
+    color: var(--fg);
+  }
+  .pane--log :global(.herolog__sum) {
+    margin-top: auto;
+    padding-top: var(--space-6);
+    color: var(--dim);
+  }
+  .pane--log :global(.herolog__sum a) {
+    color: var(--green);
+  }
+
+  /* ---- Motion: the one authored moment ----
+     Output and log pane "attach": a top-down clip reveal with an
+     exponential ease-out, staggered after the typed `whoami`. `backwards`
+     holds the start state during the delay. */
+  .pane__out {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    animation: pane-attach 520ms var(--ease-out-expo) 300ms backwards;
+  }
+  .pane--log {
+    animation: pane-attach 520ms var(--ease-out-expo) 520ms backwards;
+  }
+  @keyframes pane-attach {
+    from {
+      clip-path: inset(0 0 100% 0);
+      opacity: 0.4;
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+      opacity: 1;
+    }
+  }
+
+  /* ---- Narrow screens: panes stack, log below ---- */
+  @media (max-width: 900px) {
+    .hero__panes {
+      grid-template-columns: minmax(0, 1fr);
+      min-height: 0;
+    }
+  }
+
+  /* ---- Reduced motion: no attach, no blink, caret pinned solid ---- */
   @media (prefers-reduced-motion: reduce) {
+    .pane__out,
+    .pane--log {
+      animation: none;
+    }
     .caret {
       animation: none;
       opacity: 1;
@@ -366,34 +423,44 @@ const info = [
 </style>
 
 <script>
-  // Typewriter for the amber tagline. Progressive enhancement: the full text
-  // is already in the DOM (screen readers + no-JS see it). When motion is
-  // allowed, we clear it and type it back ~42ms/char. Reduced-motion users
-  // keep the instant full text.
+  // Typewriter, progressive enhancement: the full text is already in the DOM
+  // (screen readers + no-JS see it). With motion allowed we clear it and type
+  // it back ~42ms/char: first the `whoami` command, then (after the panes
+  // attach, see the CSS delays) the amber tagline. Reduced motion: no typing.
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const el = document.querySelector<HTMLElement>(
+  const speed = 42; // matches --type-speed
+
+  // Types `el`'s own text back in, starting after `delay` ms. A restart
+  // (view swap) bumps the element's run counter, so the older loop stops
+  // instead of interleaving with the new one.
+  const runs = new WeakMap<HTMLElement, number>();
+  function typeOn(el: HTMLElement, delay: number) {
+    const full = el.dataset.full ?? el.textContent ?? '';
+    el.dataset.full = full;
+    el.textContent = '';
+    const mine = (runs.get(el) ?? 0) + 1;
+    runs.set(el, mine);
+    let i = 0;
+    const step = () => {
+      if (runs.get(el) !== mine) return;
+      i += 1;
+      el.textContent = full.slice(0, i);
+      if (i < full.length) window.setTimeout(step, speed);
+    };
+    window.setTimeout(step, delay);
+  }
+
+  const cmd = document.querySelector<HTMLElement>('[data-type-cmd]');
+  const tagline = document.querySelector<HTMLElement>(
     '[data-typewriter] .hero__tagline-text',
   );
 
-  if (el && !reduce) {
-    const full = el.textContent ?? '';
-    const speed = 42; // matches --type-speed
-    let timer: number | undefined;
-    const run = () => {
-      window.clearTimeout(timer);
-      el.textContent = '';
-      let i = 0;
-      const type = () => {
-        i += 1;
-        el.textContent = full.slice(0, i);
-        if (i < full.length) timer = window.setTimeout(type, speed);
-      };
-      type();
-    };
-    run();
-    // Re-type when the recruiter program is (re)shown via a view swap (DESIGN §8).
+  if (!reduce) {
+    if (cmd) typeOn(cmd, 0);
+    if (tagline) typeOn(tagline, 700); // after the output pane has attached
+    // Re-type the tagline when the recruiter program is (re)shown (DESIGN §8).
     document.addEventListener('view:changed', (e) => {
-      if ((e as CustomEvent).detail === 'recruiter') run();
+      if (tagline && (e as CustomEvent).detail === 'recruiter') typeOn(tagline, 0);
     });
   }
 </script>
