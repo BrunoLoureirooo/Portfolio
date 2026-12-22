@@ -16,7 +16,22 @@ type Entry = {
   company: string;
   bullets: string[];
   stack: string[];
+  chips: string[]; // 4–6 skills previewed on the collapsed row
 };
+
+// Chips prefer the CV's bold terms (highlights), topped up from the inferred
+// stack when a role has fewer than 4; case-insensitive de-dupe, max 6.
+function chipsOf(highlights: string[], stack: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const term of [...highlights, ...(highlights.length < 4 ? stack : [])]) {
+    const key = term.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(term.trim());
+  }
+  return out.slice(0, 6);
+}
 
 const yearOf = (mmYYYY: string) => mmYYYY.split('/')[1] ?? mmYYYY;
 
@@ -32,6 +47,7 @@ if (cv.experience.length) {
     company: r.company,
     bullets: r.bullets,
     stack: r.stack,
+    chips: chipsOf(r.highlights, r.stack),
   }));
 } else {
   const coll = (await getCollection('experience')).sort(
@@ -43,6 +59,7 @@ if (cv.experience.length) {
     company: e.data.company,
     bullets: [e.data.description],
     stack: e.data.stack,
+    chips: chipsOf([], e.data.stack),
   }));
 }
 ---
