@@ -170,18 +170,24 @@ const reveal = (p?.win ?? 1) > 1;
 
   const CMD_MS = 600; // command typing cap
   const OUT_MS = 500; // output printing cap
-  const WRAP = /^(UL|OL|DL|DIV|SECTION|FIGURE|ARTICLE|ASTRO-ISLAND)$/;
+  const WRAP = /^(UL|OL|DL|DIV|SECTION|FIGURE|ARTICLE)$/;
+  const SKIP = /^(STYLE|SCRIPT|TEMPLATE|LINK|NOSCRIPT)$/;
 
   type State = { tile: HTMLElement; blocks: HTMLElement[]; timers: number[]; started: boolean };
   const pending = new Map<HTMLElement, State>();
 
   // Printable blocks, in document order: descend through wrapper elements
   // (lists, grids, island wrappers) so rows/cards/paragraphs print one by one.
-  // Very long lists (the heatmap's cells) print as one block.
+  // Very long lists (the heatmap's cells) print as one block. <style>/<script>
+  // never render, so they are skipped (they would waste print steps). Island
+  // wrappers are display:contents — opacity on them does nothing — so they are
+  // always opened up, and dropped when empty.
   function blocksOf(el: Element, depth = 0): HTMLElement[] {
     const out: HTMLElement[] = [];
     for (const kid of Array.from(el.children) as HTMLElement[]) {
-      if (depth < 3 && WRAP.test(kid.tagName) && kid.children.length && kid.children.length <= 12)
+      if (SKIP.test(kid.tagName)) continue;
+      if (kid.tagName === 'ASTRO-ISLAND') out.push(...blocksOf(kid, depth));
+      else if (depth < 3 && WRAP.test(kid.tagName) && kid.children.length && kid.children.length <= 12)
         out.push(...blocksOf(kid, depth + 1));
       else out.push(kid);
     }
