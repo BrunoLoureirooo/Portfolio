@@ -21,7 +21,9 @@ Build-time only (Node). `src/lib/cvContent.ts`:
   email, linkedin, github }`, each field matched by its own regex (URLs whole,
   the rest by shape) so one odd field can't blank the others. Single source for
   the Hero + Footer links.
-- `getCvContent(locale)` returns `{ summary, experience, contact }`.
+- **skills** = text between `Skills & Certifications` and `Work Experience`
+  (see [Skills](#skills)).
+- `getCvContent(locale)` returns `{ summary, experience, contact, skills }`.
 
 ## Resilience (the cost of PDF-as-source)
 
@@ -37,6 +39,8 @@ PDF text extraction is coupled to the CV's headers/layout. So:
 - `About.astro` → renders `summary` (fallback string if empty).
 - `Experience.astro` → renders parsed roles with their bullets (2–3 per DESIGN);
   falls back to the `experience` content collection if parsing yields nothing.
+- `Stack.astro` → renders the parsed `skills` groups; falls back to its
+  hardcoded groups if parsing yields none.
 - `Hero.astro` / `Footer.astro` → render `contact.{github,email,linkedin}`; no
   contact value is hardcoded in markup anymore.
 
@@ -44,3 +48,20 @@ PDF text extraction is coupled to the CV's headers/layout. So:
 
 `getCvContent(Astro.currentLocale)` picks the matching PDF. PT content comes
 free once `CV_PT.pdf` is a real translated CV.
+
+## Skills
+
+`parseSkills` in `cvContent.ts` turns the Skills block into
+`skills: { label, items[] }[]`, using the CV's own groups and labels
+(EN: Platform / Backend / OS; PT: Plataforma / Backend / SO).
+
+- **Format assumed:** `Label: a · b · c Label2: d · e`. A label is one word
+  followed by `:`; items split on `·`, except a `·` inside parentheses.
+  The extracted text is one line, so lines wrapped in the PDF are already
+  joined. `Linux (Arch, Debian, Talos)` and `Java / Spring Boot` stay one item.
+- **Courses excluded:** the group whose label equals `skillsSkip` in `HEADERS`
+  (`Courses` / `Cursos`) is dropped by label, not by position.
+- **Block boundaries:** `skillsStart` / `skillsEnd` per locale in `HEADERS`.
+- **Fallback:** no groups parsed (or any parse failure) → `Stack.astro` renders
+  its hardcoded languages / backend / data / tooling groups (`stack.*` i18n labels).
+- The old amber "learning" group is gone; use the CV's groups instead.
