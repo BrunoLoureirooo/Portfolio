@@ -154,6 +154,7 @@ export const ui = {
     // Git log tile beside Activity in window 3 (GitLog.tsx).
     'gitlog.label': 'Recent commits on GitHub',
     'gitlog.cmd': 'git log --all --oneline',
+    'gitlog.empty': '# no recent pushes',
 
     // Footer. `exit` and the link labels are terminal/proper-noun constants;
     // the closed-connection line and the sign-off translate.
@@ -325,6 +326,7 @@ export const ui = {
     'hero.link.resume': 'resume.pdf ↓',
     'gitlog.label': 'Commits recentes no GitHub',
     'gitlog.cmd': 'git log --all --oneline',
+    'gitlog.empty': '# sem pushes recentes',
 
     'footer.exit': 'exit',
     'footer.closed': 'Ligação a brunoloureiro.dev terminada.',

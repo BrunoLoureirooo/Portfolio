@@ -20,6 +20,9 @@ export default function GitLog({ initial, locale }: Props) {
   const { commits } = useGitHubData(initial);
   const t = useTranslations(locale);
 
+  // Live data can come back with no recent pushes: say so, like a comment line.
+  if (commits.length === 0) return <p class="gitlog__empty">{t('gitlog.empty')}</p>;
+
   return (
     <ol class="gitlog" aria-label={t('gitlog.label')}>
       {commits.map((c) => (
