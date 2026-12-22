@@ -294,6 +294,18 @@ const reveal = (p?.win ?? 1) > 1;
     );
     pending.forEach((_, tile) => io.observe(tile));
 
+    // A tall tile stays "intersecting" while you scroll through it, so the
+    // observer alone can't tell you've moved on. Once a printing tile's top
+    // leaves the screen, finish it — never make anyone wait for an animation.
+    window.addEventListener(
+      'scroll',
+      () => {
+        for (const s of pending.values())
+          if (s.started && s.tile.getBoundingClientRect().top < 0) finish(s.tile);
+      },
+      { passive: true },
+    );
+
     // Keyboard: tabbing into a tile shows it at once.
     document.addEventListener('focusin', (e) => {
       const tile = (e.target as Element).closest?.<HTMLElement>('.tile');
