@@ -73,7 +73,7 @@ User feedback on the first pass, and what changed in response:
 
 | Feedback | Change |
 |---|---|
-| "the color is too saturated" | Accents softened, same hues: green `#00ff00` → `#6fd987`, amber `#ffb000` → `#dcae5f`, body `#b9f3c0` → `#c4e6c8`; heatmap ramp follows. This overrides the old "colours non-negotiable" pin. Ratios in DESIGN.md §2 (all text ≥ 4.7:1). |
+| "the color is too saturated" | Accents toned down, same hues: green `#00ff00` → `#00cc00` (pure hue 120, just darker; round 2's mint `#6fd987` was rejected), amber `#ffb000` → `#dcae5f`, body `#b9f3c0` → `#bfe8bf`; heatmap ramp follows. This overrides the old "colours non-negotiable" pin. Ratios in DESIGN.md §2 (all text ≥ 4.7:1). |
 | "i like the rectangle theme … looks like the hyprland tiles. spread it portfolio wide" | Every pane, recruiter and client, is a tile (`Section.astro`) inside a slice (`Slice.astro`): one 1px border, one gap (`--tile-gap`, `--tile-gap-out`). The tile in view gets the green border (`[data-active]`); the rest stay dim. No glow. |
 | "i dont like the section separators" | No bars, rules or `hr`s between sections; the gap is the separator. The tile's name sits in its top border, btop style (`┌─ 2:experience ── [cv] ┐`). The footer's top rule and the rule under the prompt in skills/services are gone. |
 | Slice order (whoami + about · experience · projects + github · skills) | `windows.ts` and `Home.astro`: four slices; the git log moves out of the hero to sit beside the activity panel. |

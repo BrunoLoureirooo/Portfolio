@@ -55,10 +55,10 @@ Content collections: `experience` and `extras` — adding an entry = drop a `.md
 ## Design rules
 
 - **Single font everywhere**: JetBrains Mono (400/500/700). No sans/mono split.
-- Palette is desaturated (v3.1 — the user overrode the old saturated-colour pin; ratios in DESIGN.md §2).
-- Green is the hero — `--green: #6fd987` (prompts, headings, key accents, active tile border).
+- Palette is toned down (v3.1 — the user overrode the old saturated-colour pin; green stays pure hue 120, just darker; ratios in DESIGN.md §2).
+- Green is the hero — `--green: #00cc00` (prompts, headings, key accents, active tile border).
 - Amber is the ONE sparing accent — `--accent: #dcae5f` (`:~$` marks, chips, CV button). No third hue.
-- Body text `--fg: #c4e6c8`; glow (`--glow-name`) on the hero name only — no other glows, no zero-offset halos (see DESIGN.md).
+- Body text `--fg: #bfe8bf`; glow (`--glow-name`) on the hero name only — no other glows, no zero-offset halos (see DESIGN.md).
 - Heatmap ramp (`--heat-0` … `--heat-4`) runs screen-dark → `--green`.
 - Whole page = one terminal window (title bar + traffic dots + live clock, sticky nav).
 - Motion: live clock, hero entrance (typed `whoami`, typewriter tagline ~42ms/char), scroll print on window 2+ (command types ≤600ms, then output blocks pop in with hard cuts ≤500ms — no fades, no extra scrolling), timer-tween nav scroll (NOT `scrollTo` alone), CRT atmosphere. All honored under `prefers-reduced-motion` (no type-on, no print, static caret, no CRT animation).

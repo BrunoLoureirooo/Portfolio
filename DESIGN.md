@@ -19,24 +19,24 @@ Canonical visual system for the portfolio. Tokens here are the single source of 
 
 ## §2 — Color & typography
 
-Dark phosphor. sRGB hex. v3.1: the user overrode the old "committed by brief" colour pin, so the pure `#00ff00` / `#ffb000` pair is softened (green S≈58%, amber S≈64%); same hues, same roles. Ratios are WCAG 2.x contrast against `--bg` `#0a0a0a` (and `--panel` where text sits on it). Green is the hero; amber is a sparing second accent only. No other hues.
+Dark phosphor. sRGB hex. v3.1: the user overrode the old "committed by brief" colour pin, so the pure `#00ff00` / `#ffb000` pair is toned down: green stays the original pure hue (HSL 120) just darker (`#00cc00`) with every green tint in that same hue-120 family, amber is softened (S≈64%); same hues, same roles. Ratios are WCAG 2.x contrast against `--bg` `#0a0a0a` (and `--panel` where text sits on it). Green is the hero; amber is a sparing second accent only. No other hues.
 
 | Token | Value | Role |
 |-------|-------|------|
 | `--bg` | `#0a0a0a` | Terminal screen |
 | (page bg) | `#060806` | Behind the window — faint green radial glow at top |
-| `--panel` | `#0e120f` | Strips, stat boxes |
-| `--border` | `#1d261f` | Hairline rules inside a tile (table rows) — never between sections (1.27:1, decorative) |
-| `--tile-line` | `#36493a` | Inactive tile border (2.05:1, decorative) |
-| `--green` | `#6fd987` | Primary: prompts, headings, key accents, active tile border — **11.27:1** (10.75 on panel) |
-| `--fg` | `#c4e6c8` | Body text, soft mint — **14.61:1** (13.94 on panel) |
-| `--muted` | `#6f8f74` | Secondary text, labels, inactive tile labels — **5.52:1** (5.27 on panel), AA body |
-| `--dim` | `#68876d` | Tertiary: timestamps, comments, file perms — **4.97:1** (4.74 on panel), AA body |
+| `--panel` | `#0d110d` | Strips, stat boxes |
+| `--border` | `#1b291b` | Hairline rules inside a tile (table rows) — never between sections (1.30:1, decorative) |
+| `--tile-line` | `#2e4a2e` | Inactive tile border (2.01:1, decorative) |
+| `--green` | `#00cc00` | Primary: prompts, headings, key accents, active tile border — **9.09:1** (8.74 on panel) |
+| `--fg` | `#bfe8bf` | Body text, soft green — **14.62:1** (14.06 on panel) |
+| `--muted` | `#5a965a` | Secondary text, labels, inactive tile labels — **5.60:1** (5.39 on panel), AA body |
+| `--dim` | `#528c52` | Tertiary: timestamps, comments, file perms — **4.93:1** (4.74 on panel), AA body |
 | `--accent` | `#dcae5f` | Amber — the ONE second color: `:~$` marks, chips, CV button — **9.68:1** (9.23 on panel) |
-| `--rev-bg` / `--rev-fg` | `--green` / `--bg` | **Reverse video**: status bar, hover/selected states. Screen-black on green 11.27:1 |
+| `--rev-bg` / `--rev-fg` | `--green` / `--bg` | **Reverse video**: status bar, hover/selected states. Screen-black on green 9.09:1 |
 | `--rev-accent-bg` | `--accent` | Amber reverse block: the CV download and resume action only. Screen-black on amber 9.68:1 |
 
-**Heatmap ramp** (v3.1: softened with the palette, screen-dark → `--green`): empty `#142019` · 1 `#1e4229` · 2 `#2d6b3d` · 3 `#4a9f5f` · 4 `#6fd987`.
+**Heatmap ramp** (v3.1: hue 120, screen-dark → `--green`): empty `#102010` · 1 `#0f3a0f` · 2 `#0b6b0b` · 3 `#08a008` · 4 `#00cc00`.
 
 Rules:
 - Green is the hero; amber is sparing accent **only**. No third hue.
@@ -64,7 +64,7 @@ Every pane on the page, in both programs, is a **tile** — a window in a tiling
 |-------|-------|------|
 | `--tile-gap` | `0.625rem` (10px) | `gaps_in`: between tiles, and between slices |
 | `--tile-gap-out` | `clamp(10px, 1.6vw, 20px)` | `gaps_out`: tiles to the window edge (the footer aligns to it) |
-| `--tile-line` / `--tile-border` | `#36493a` / `1px solid` | Inactive tile border |
+| `--tile-line` / `--tile-border` | `#2e4a2e` / `1px solid` | Inactive tile border |
 | `--tile-line-active` | `--green` | Active (in-view) tile border |
 | `--tile-pad` | `clamp(1rem, 2.4vw, 2.5rem)` | Inside a tile |
 
