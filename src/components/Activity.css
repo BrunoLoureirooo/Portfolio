@@ -99,12 +99,7 @@
   grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
   gap: var(--space-4);
 }
-.panel {
-  padding: var(--space-5);
-  background-color: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-}
+/* Flat inside the tile: the tile is the only box (no card nested in a tile). */
 .panel__cmd {
   color: var(--accent);
   font-size: var(--text-sm);
