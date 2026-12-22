@@ -146,6 +146,13 @@ const reveal = (p?.win ?? 1) > 1;
   }
   :global(html.js-reveal) .tile.is-printing .tile__caret {
     display: inline-block;
+    animation: tile-caret-blink 0.8s steps(1, end) infinite;
+  }
+  /* Hard on/off blink — steps(1), never an eased fade. */
+  @keyframes tile-caret-blink {
+    50% {
+      visibility: hidden;
+    }
   }
 
   .tile__out {
