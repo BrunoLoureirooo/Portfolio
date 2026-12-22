@@ -154,7 +154,6 @@ export const ui = {
     // Right-hand hero pane: live commit log (HeroLog.tsx).
     'hero.log.label': 'Recent commits on GitHub',
     'hero.log.cmd': 'git log --all --oneline',
-    'hero.log.more': 'full activity',
 
     // Footer. `exit` and the link labels are terminal/proper-noun constants;
     // the closed-connection line and the sign-off translate.
@@ -190,7 +189,6 @@ export const ui = {
     'activity.heatmap.more': 'More',
     'activity.panel.commits': 'Recent commits',
     'activity.panel.langs': 'Top languages',
-    'activity.cmd.commits': '$ git log --oneline -6',
     'activity.cmd.langs': '$ gh api /langs',
 
     // Projects island.
@@ -327,7 +325,6 @@ export const ui = {
     'hero.link.resume': 'resume.pdf ↓',
     'hero.log.label': 'Commits recentes no GitHub',
     'hero.log.cmd': 'git log --all --oneline',
-    'hero.log.more': 'atividade completa',
 
     'footer.exit': 'exit',
     'footer.closed': 'Ligação a brunoloureiro.dev terminada.',
@@ -358,7 +355,6 @@ export const ui = {
     'activity.heatmap.more': 'Mais',
     'activity.panel.commits': 'Commits recentes',
     'activity.panel.langs': 'Linguagens principais',
-    'activity.cmd.commits': '$ git log --oneline -6',
     'activity.cmd.langs': '$ gh api /langs',
 
     'projects.aria': 'Projetos — desliza horizontalmente para ver mais',
