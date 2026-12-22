@@ -248,6 +248,20 @@ if (cv.experience.length) {
     padding-top: var(--space-4);
   }
 
+  /* Phones: tighter indent and marker gap, a step smaller title, so the role
+     title gets most of the row instead of breaking over four lines. */
+  @media (max-width: 600px) {
+    .entry {
+      padding-left: var(--space-4);
+    }
+    .role__summary {
+      gap: var(--space-2);
+    }
+    .entry__role {
+      font-size: var(--text-lg);
+    }
+  }
+
   /* Reveal safety: a role someone opened or focused is always visible, even
      if its row is still waiting to print (beats html.js-reveal .rv). */
   :global(html.js-reveal) .entry.rv:has(> .role[open]),
