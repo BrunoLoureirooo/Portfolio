@@ -73,18 +73,40 @@ if (cv.experience.length) {
             class:list={['entry__node', { 'entry__node--head': idx === 0 }]}
             aria-hidden="true"
           />
-          <p class="entry__period">{entry.period}</p>
-          <h3 class="entry__role">
-            {entry.title} @ {entry.company}
-          </h3>
-          <ul class="entry__bullets">
-            {entry.bullets.map((b) => (
-              <li>{b}</li>
-            ))}
-          </ul>
-          {entry.stack.length > 0 && (
-            <p class="entry__stack">{entry.stack.join(' · ')}</p>
-          )}
+          {/* Native disclosure, collapsed by default (no `open`): works with
+              no JS, Enter/Space toggle it, screen readers announce the state. */}
+          <details class="role">
+            <summary class="role__summary">
+              <span class="role__marker" aria-hidden="true" />
+              <span class="role__head">
+                <span class="entry__period">{entry.period}</span>
+                <h3 class="entry__role">
+                  {entry.title} @ {entry.company}
+                </h3>
+                {entry.chips.length > 0 && (
+                  <span class="role__chips">
+                    <span class="sr-only">{t('experience.skills')}: </span>
+                    {entry.chips.map((c, i) => (
+                      <span class="chip" title={c}>
+                        {c}
+                        {i < entry.chips.length - 1 && <span class="sr-only">, </span>}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </span>
+            </summary>
+            <div class="role__body">
+              <ul class="entry__bullets">
+                {entry.bullets.map((b) => (
+                  <li>{b}</li>
+                ))}
+              </ul>
+              {entry.stack.length > 0 && (
+                <p class="entry__stack">{entry.stack.join(' · ')}</p>
+              )}
+            </div>
+          </details>
         </li>
       ))
     }
