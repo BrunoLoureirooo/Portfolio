@@ -224,12 +224,14 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
      carries its own rounded top corners to match the frame. */
   .window {
     position: relative;
-    max-width: var(--container);
-    margin: var(--space-8) auto var(--space-16);
+    /* Wide window (1360px cap) with a small, fluid page margin around it, so
+       desktop isn't a narrow column in a sea of background. */
+    width: min(var(--container), 100% - 2 * clamp(0px, 2.5vw, 40px));
+    margin: var(--space-6) auto var(--space-16);
     background-color: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-window);
-    box-shadow: var(--glow-window);
+    box-shadow: var(--shadow-window);
   }
 
   /* Sticky chrome block — title bar + nav pin to the viewport together. */
