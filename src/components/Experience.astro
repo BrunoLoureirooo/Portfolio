@@ -25,7 +25,9 @@ const cv = await getCvContent(Astro.currentLocale);
 let entries: Entry[];
 if (cv.experience.length) {
   entries = cv.experience.map((r) => ({
-    period: `[ ${yearOf(r.start)} — ${r.end ? yearOf(r.end) : 'present'} ]`,
+    period: !r.start
+      ? `[ ${r.current ? 'present' : 'previous'} ]`
+      : `[ ${yearOf(r.start)} — ${r.end ? yearOf(r.end) : 'present'} ]`,
     title: r.title,
     company: r.company,
     bullets: r.bullets,

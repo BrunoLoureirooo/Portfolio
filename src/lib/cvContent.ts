@@ -7,8 +7,9 @@ import { extractText, getDocumentProxy } from 'unpdf';
 export type CvRole = {
   title: string;
   company: string;
-  start: string; // "MM/YYYY"
+  start: string; // "MM/YYYY", or '' when the CV shows no dates
   end: string | null; // "MM/YYYY", or null = "Present"
+  current: boolean;
   bullets: string[];
   stack: string[]; // inferred from the bullets (CV has no per-role tag field)
 };
@@ -63,11 +64,18 @@ async function extractCvText(file: string): Promise<string> {
 }
 
 // Grab whatever sits between two header strings (the core slicing trick).
+// Headers may be title case or all caps. Only those two exact forms are tried,
+// so a lowercase "projects" inside a bullet never ends a section.
+function findHeader(text: string, header: string, from = 0): number {
+  const i = text.indexOf(header, from);
+  return i === -1 ? text.indexOf(header.toUpperCase(), from) : i;
+}
+
 function between(text: string, start: string, end: string): string {
-  const s = text.indexOf(start);
+  const s = findHeader(text, start);
   if (s === -1) return '';
   const from = s + start.length;
-  const e = text.indexOf(end, from);
+  const e = findHeader(text, end, from);
   return (e === -1 ? text.slice(from) : text.slice(from, e)).trim();
 }
 
@@ -77,6 +85,7 @@ const TECH = [
   'ASP.NET Core', '.NET 8', 'C#', 'Blazor', 'Entity Framework Core', 'MySQL',
   'Redis', 'Docker', 'YARP', 'Angular', 'CQRS', 'Azure', 'Terraform',
   'DevExpress', 'JWT', 'ABAC', 'Clean Architecture', 'SOLID',
+  'Kubernetes', 'Ansible', 'AWS', 'Claude Code',
 ];
 
 function inferStack(bullets: string[]): string[] {
@@ -113,10 +122,71 @@ function parseExperience(block: string): CvRole[] {
       company,
       start: m[1],
       end,
+      current: end === null,
       bullets,
       stack: inferStack(bullets),
     },
   ];
+}
+
+// One visual line of the PDF: its left edge and text.
+type Line = { x: number; text: string };
+
+async function extractCvLines(file: string): Promise<Line[]> {
+  const buf = await readFile(file);
+  const pdf = await getDocumentProxy(new Uint8Array(buf));
+  const lines: Line[] = [];
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const { items } = await (await pdf.getPage(n)).getTextContent();
+    const rows = new Map<number, { x: number; str: string }[]>();
+    for (const it of items) {
+      if (!('str' in it) || !it.str) continue;
+      const y = Math.round(it.transform[5]);
+      rows.set(y, [...(rows.get(y) ?? []), { x: it.transform[4], str: it.str }]);
+    }
+    for (const [, row] of [...rows].sort((a, b) => b[0] - a[0])) {
+      row.sort((a, b) => a.x - b.x);
+      const text = row.map((r) => r.str).join('').replace(/\s+/g, ' ').trim();
+      if (!text) continue;
+      lines.push({ x: row[0].x, text });
+    }
+  }
+  return lines;
+}
+
+// For a CV without date ranges: a role header is a non-bullet line at the left
+// margin; bullet lines start with a dot and their wrapped lines are indented.
+function parseUndatedRoles(lines: Line[], h: Headers): CvRole[] {
+  const is = (l: Line, header: string) =>
+    l.text.toUpperCase() === header.trim().toUpperCase();
+  const from = lines.findIndex((l) => is(l, h.expStart));
+  if (from === -1) return [];
+  const to = lines.findIndex((l, i) => i > from && is(l, h.expEnd));
+  const block = lines.slice(from + 1, to === -1 ? undefined : to);
+  const margin = Math.min(...block.map((l) => l.x));
+
+  const roles: CvRole[] = [];
+  for (const { x, text } of block) {
+    const role = roles[roles.length - 1];
+    if (/^[●•]/.test(text)) {
+      role?.bullets.push(text.replace(/^[●•]\s*/, ''));
+    } else if (x > margin + 1 && role?.bullets.length) {
+      role.bullets[role.bullets.length - 1] += ` ${text}`;
+    } else {
+      const current = /\s(Current|Present|Atual)$/i.test(text);
+      const [title, ...rest] = text.replace(/\s(Current|Present|Atual)$/i, '').split(',');
+      roles.push({
+        title: title.trim(),
+        company: rest.join(',').trim(),
+        start: '',
+        end: null,
+        current,
+        bullets: [],
+        stack: [],
+      });
+    }
+  }
+  return roles.map((r) => ({ ...r, stack: inferStack(r.bullets) }));
 }
 
 // Pull the identity block out of the CV header (the text before "Summary").
@@ -127,14 +197,20 @@ function parseContact(header: string): CvContact {
   // Leading all-caps run; each word 2+ letters so it can't eat the capital
   // that starts the next, mixed-case word (e.g. the "M" of "Marinha").
   const name = first(/^[A-ZÀ-Ý]{2,}(?:\s+[A-ZÀ-Ý]{2,})*/);
+  // Links may be printed with or without the protocol.
+  const url = (re: RegExp) => {
+    const found = first(re);
+    return found && !/^https?:/i.test(found) ? `https://${found}` : found;
+  };
+  // Location, when present, sits between the name and the first "•" and has a comma.
+  const lead = header.slice(name.length).split('•')[0]?.trim() ?? '';
   return {
     name,
-    // Location sits between the name and the first "•" separator.
-    location: header.slice(name.length).split('•')[0]?.trim() ?? '',
+    location: lead.includes(',') ? lead : '',
     phone: first(/\+\d[\d ]{6,}\d/),
     email: first(/[\w.+-]+@[\w-]+\.[\w.-]+/),
-    linkedin: first(/https?:\/\/(?:www\.)?linkedin\.com\/in\/[^\s•]+/i),
-    github: first(/https?:\/\/(?:www\.)?github\.com\/[^\s•]+/i),
+    linkedin: url(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[^\s•]+/i),
+    github: url(/(?:https?:\/\/)?(?:www\.)?github\.com\/[^\s•]+/i),
   };
 }
 
@@ -151,11 +227,14 @@ export async function getCvContent(locale: string | undefined): Promise<CvConten
   const h = HEADERS[key];
   try {
     const text = await extractCvText(CV_FILE[key]);
-    const headerEnd = text.indexOf(h.sumStart);
+    const headerEnd = findHeader(text, h.sumStart);
     const header = headerEnd === -1 ? '' : text.slice(0, headerEnd);
+    const experience = parseExperience(between(text, h.expStart, h.expEnd));
     return {
       summary: between(text, h.sumStart, h.sumEnd),
-      experience: parseExperience(between(text, h.expStart, h.expEnd)),
+      experience: experience.length
+        ? experience
+        : parseUndatedRoles(await extractCvLines(CV_FILE[key]), h),
       contact: parseContact(header),
     };
   } catch (err) {
