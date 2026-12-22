@@ -332,12 +332,29 @@ const block = blockName(name);
     '[data-typewriter] .hero__tagline-text',
   );
 
+  // The CSS min-height only reserves one line, but the tagline can wrap to
+  // two. Lock the paragraph at its full-text height (measured before typeOn
+  // clears it) so typing never pushes the page down. Skipped while hidden.
+  function reserve(el: HTMLElement) {
+    const p = el.parentElement;
+    if (!p) return;
+    el.textContent = el.dataset.full ?? el.textContent;
+    p.style.minHeight = '';
+    if (p.offsetHeight) p.style.minHeight = `${p.offsetHeight}px`;
+  }
+
   if (!reduce) {
     if (cmd) typeOn(cmd, 0);
-    if (tagline) typeOn(tagline, 700); // after the output pane has attached
+    if (tagline) {
+      reserve(tagline);
+      typeOn(tagline, 700); // after the output pane has attached
+    }
     // Re-type the tagline when the recruiter program is (re)shown (DESIGN §8).
     document.addEventListener('view:changed', (e) => {
-      if (tagline && (e as CustomEvent).detail === 'recruiter') typeOn(tagline, 0);
+      if (tagline && (e as CustomEvent).detail === 'recruiter') {
+        reserve(tagline);
+        typeOn(tagline, 0);
+      }
     });
   }
 </script>
