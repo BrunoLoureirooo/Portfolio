@@ -1,12 +1,14 @@
 # Design
 
-Canonical visual system for the portfolio. Tokens here are the single source of truth, implemented in [src/styles/tokens.css](src/styles/tokens.css). Colors and chrome are committed by the brief (non-negotiable) — identity preserved, not re-derived. Section numbers (`§n`) are stable anchors referenced from [docs/features/audience-views.md](docs/features/audience-views.md).
+Canonical visual system for the portfolio. Tokens here are the single source of truth, implemented in [src/styles/tokens.css](src/styles/tokens.css). Chrome is committed by the brief. Colours were pinned too ("non-negotiable") until the user explicitly overrode that pin on 2026-12-22 ("the color is too saturated"): the hues stay, the saturation came down (§2). Section numbers (`§n`) are stable anchors referenced from [docs/features/audience-views.md](docs/features/audience-views.md).
 
 > **Direction change (2026-06-25):** terminal-window treatment — green-on-black phosphor, one amber accent, CRT on by default. Superseded the earlier "restrained, no-CRT" system.
 >
 > **v2 (2026-07-01):** adds the **two-audience** layer. The same terminal serves two **programs** — *recruiter* (the v1 content) and *client* (outcome-first freelance) — chosen at an in-terminal entry moment and swapped by a single attribute. The v1 visual system below is unchanged and becomes the recruiter program; v2 adds the entry moment (§4), switch affordance (§5), client program (§7), program-aware chrome (§3), and the program-switch motion (§8). Identity (name, contact) comes from the CV, not hard-coded strings.
 >
 > **v3 "terminal workspace" (2026-12-22):** same palette and font, bolder structure. The page behaves like a **tmux session**: reverse-video status-bar nav with numbered windows, numbered reverse-video section bars, a two-pane hero (block-letter `whoami` + live `git log`), square blocks instead of pills, glow on the hero name only, 1360px window. Plan and rationale: [docs/features/terminal-workspace.md](docs/features/terminal-workspace.md).
+
+> **v3.1 "tiles" (2026-12-22, round 2 of user feedback):** desaturated palette (§2); every pane is a **Hyprland-style tile** with its label inset in the top border, and the **gap between tiles is the only separator** (§3a); window 2+ **prints on scroll** — the command types, then the output pops in with hard cuts (§8). The reverse-video section bars are gone. Recruiter slices: 1 `whoami` + about · 2 experience (collapsible, starts collapsed) · 3 projects + GitHub (the git log sits beside the activity panel, not in the hero) · 4 skills. Where §6 below still describes the two-pane `whoami` + `git log` hero, v3.1 wins.
 
 ## §1 — Concept & tone
 
@@ -17,32 +19,33 @@ Canonical visual system for the portfolio. Tokens here are the single source of 
 
 ## §2 — Color & typography
 
-Dark phosphor. sRGB hex, committed by brief. Green is the hero; amber is a sparing second accent only. No other hues.
+Dark phosphor. sRGB hex. v3.1: the user overrode the old "committed by brief" colour pin, so the pure `#00ff00` / `#ffb000` pair is softened (green S≈58%, amber S≈64%); same hues, same roles. Ratios are WCAG 2.x contrast against `--bg` `#0a0a0a` (and `--panel` where text sits on it). Green is the hero; amber is a sparing second accent only. No other hues.
 
 | Token | Value | Role |
 |-------|-------|------|
 | `--bg` | `#0a0a0a` | Terminal screen |
 | (page bg) | `#060806` | Behind the window — faint green radial glow at top |
-| `--panel` | `#0d110d` | Cards, stat boxes |
-| `--border` | `#1b291b` | Hairline borders |
-| `--green` | `#00ff00` | Primary: prompts, headings, key accents (the star) |
-| `--fg` | `#b9f3c0` | Body text (soft, readable green) |
-| `--muted` | `#5f8f68` | Secondary text, labels (≈5.2:1 on `--panel`, AA body) |
-| `--dim` | `#56895f` | Tertiary: timestamps, comments, file perms (≈4.7:1 on `--panel`, AA body) |
-| `--accent` | `#ffb000` | Amber — the ONE second color: `:~$` marks, tags, CV button, section command prompts |
-| `--rev-bg` / `--rev-fg` | `--green` / `--bg` | **Reverse video** (v3): status bar, section bars, hover/selected states. Black on `#00ff00` ≈ 15:1 |
-| `--rev-accent-bg` | `--accent` | Amber reverse block: the CV download and resume action only. Black on amber ≈ 11:1 |
+| `--panel` | `#0e120f` | Strips, stat boxes |
+| `--border` | `#1d261f` | Hairline rules inside a tile (table rows) — never between sections (1.27:1, decorative) |
+| `--tile-line` | `#2a392d` | Inactive tile border (1.62:1, decorative) |
+| `--green` | `#6fd987` | Primary: prompts, headings, key accents, active tile border — **11.27:1** (10.75 on panel) |
+| `--fg` | `#c4e6c8` | Body text, soft mint — **14.61:1** (13.94 on panel) |
+| `--muted` | `#6f8f74` | Secondary text, labels, inactive tile labels — **5.52:1** (5.27 on panel), AA body |
+| `--dim` | `#68876d` | Tertiary: timestamps, comments, file perms — **4.97:1** (4.74 on panel), AA body |
+| `--accent` | `#dcae5f` | Amber — the ONE second color: `:~$` marks, chips, CV button — **9.68:1** (9.23 on panel) |
+| `--rev-bg` / `--rev-fg` | `--green` / `--bg` | **Reverse video**: status bar, hover/selected states. Screen-black on green 11.27:1 |
+| `--rev-accent-bg` | `--accent` | Amber reverse block: the CV download and resume action only. Screen-black on amber 9.68:1 |
 
-**GitHub heatmap ramp** (GitHub's own greens): empty `#0d1f14` · 1 `#0e4429` · 2 `#006d32` · 3 `#26a641` · 4 `#39d353`.
+**Heatmap ramp** (v3.1: softened with the palette, screen-dark → `--green`): empty `#142019` · 1 `#1e4229` · 2 `#2d6b3d` · 3 `#4a9f5f` · 4 `#6fd987`.
 
 Rules:
 - Green is the hero; amber is sparing accent **only**. No third hue.
 - Selection highlight = reverse video (green bg / screen-black text). Scrollbars and caret take the palette.
 - **Glow on the hero name only** (`--glow-name`). `--glow-green` is retired (`none`); headings, numbers and cards don't glow. No zero-offset halos: the window uses an offset+blur `--shadow-window`.
 - **Square.** `--radius-sm` / `--radius-md` are `0`: tabs, chips, cards, buttons, panes are square. Only the window frame (10px) and round dots (traffic lights, status dot) curve.
-- `--status-available: #39d353` — the bright-green `● available for hire` line.
+- `--status-available: var(--green)` — the `● available for hire` line.
 
-**One font, everywhere:** `JetBrains Mono` (400 / 500 / 700), fallback `ui-monospace, "SF Mono", Menlo, monospace`. This is a *literal* terminal, so single-mono is identity, not costume. Type scale (v3): 12 · 13 · **15 (body)** · 18 (lead, prose, skills) · 22 (section bars, role titles, service rows) · 32 (big numbers) · display `clamp(36px, …, 72px)` (client pitch, entry greeting). The hero name is **block letters** (█ cells, hand-made 5-row font in `src/lib/blockFont.ts`) sized by container query to fill its pane, capped at 24px per cell; real text is kept for screen readers. Prose measure 72ch. Tabular numbers on the clock, stats and section indexes.
+**One font, everywhere:** `JetBrains Mono` (400 / 500 / 700), fallback `ui-monospace, "SF Mono", Menlo, monospace`. This is a *literal* terminal, so single-mono is identity, not costume. Type scale (v3): 12 · 13 · **15 (body)** · 18 (lead, prose, skills) · 22 (role titles, service rows) · 32 (big numbers) · display `clamp(36px, …, 72px)` (client pitch, entry greeting). The hero name is **block letters** (█ cells, hand-made 5-row font in `src/lib/blockFont.ts`) sized by container query to fill its pane, capped at 24px per cell; real text is kept for screen readers. Prose measure 72ch. Tabular numbers on the clock, stats and section indexes.
 
 ## §3 — Shared chrome + program-aware path
 
@@ -51,9 +54,24 @@ Centered terminal window: `max-width: 1360px` (fluid page margin up to 40px), 1p
 1. **Title bar** (sticky): three traffic-light dots, centered title, right side `UTF-8` + **live ticking clock** (HH:MM:SS).
    - **Program-aware path:** the title's path segment reflects the active program — `~` (entry moment) · `~/dev` (recruiter) · `~/studio` (client). The controller swaps just that segment (`#tb-path`) on load + on every switch.
 2. **Status bar** (sticky, below title; v3): the whole row is reverse video, like tmux. Left `[portfolio]`, then the program's **windows** `0:whoami 1:about …` (black on green; hover and the window in view invert, the in-view one gets tmux's `*`, set by an IntersectionObserver as `aria-current`). Right: switch (§5), square EN/PT toggle, amber `$ wget cv.pdf ↓` block. Mobile: actions on a dark row above, windows as one sideways-scrolling strip (never hidden).
-3. **Content:** ~96px between sections, horizontal padding `--gutter` = `clamp(16px, 3.2vw, 48px)`.
+3. **Content:** four slices (tmux windows) of tiles, `Slice.astro` + `Section.astro` (§3a).
 
-**Section heading = numbered reverse-video bar** (v3): full window width, green field, `[n]` index cell (inverted), window name in 22px bold, `$ command` right-aligned. The number and name come from `src/lib/windows.ts`, the same list the status bar reads, so `3:projects` always lands on bar `3 projects`. The accessible heading text is the plain section title.
+### §3a — Tiles (v3.1)
+
+Every pane on the page, in both programs, is a **tile** — a window in a tiling WM (Hyprland). `Slice.astro` lays one window's tiles out as a grid (`full` · `master` wide-left + narrow-right · `work` one across then two below; one column under 900px). `Section.astro` draws each tile.
+
+| Token | Value | Role |
+|-------|-------|------|
+| `--tile-gap` | `0.625rem` (10px) | `gaps_in`: between tiles, and between slices |
+| `--tile-gap-out` | `clamp(10px, 1.6vw, 20px)` | `gaps_out`: tiles to the window edge (the footer aligns to it) |
+| `--tile-line` / `--tile-border` | `#2a392d` / `1px solid` | Inactive tile border |
+| `--tile-line-active` | `--green` | Active (in-view) tile border |
+| `--tile-pad` | `clamp(1rem, 2.4vw, 2.5rem)` | Inside a tile |
+
+- **Label in the top border**, btop / tmux `pane-border-status` style: `┌─ 2:experience ──── [cv] ┐`. The name (bold, left) and an optional `[meta]` data-source tag (right) sit centred on the real 1px border with the screen colour behind them, so the line stops either side. Long labels ellipsize. Number and name come from `src/lib/windows.ts` — the same list the status bar reads — so tab `2:experience` lands on tile `2:experience`; second panes read `3.2:github`. Labels are `aria-hidden`; an sr-only `h2` (or the content's own heading via `labelledBy`) names the section.
+- **Active tile:** the tile in view gets `[data-active]` → green border and label; the rest keep the dim border. A colour swap only — **no glow**, no animation.
+- **No separators.** The gap is the only thing between sections: no standalone bars, `hr`s, top/bottom rules, or reverse-video section headers, and no rule above the footer. `--border` hairlines are allowed only as table rules inside a tile.
+- Inside a tile: square everything (radius 0), no pills, no glow, palette tokens only.
 
 **State model (v2):** a single attribute `data-view` on `<html>` gates everything — `ask` | `recruiter` | `client` — persisted in `localStorage.tp_view`. Both programs ship in the static HTML, each in a `[data-view-content]` wrapper; CSS shows exactly one (no fetch, no re-render). A blocking `<head>` script sets `data-view` **before first paint** (no selector flash). With JS off / for crawlers the attribute is unset → CSS defaults to the **recruiter** program (real content, never a dead selector).
 
@@ -107,7 +125,8 @@ Status-bar windows: `0:pitch 1:services 2:work 3:about 4:contact`.
 - **Hero entrance (the one authored moment, v3):** `whoami` types (~250ms) → the left pane's output **attaches** (top-down `clip-path` reveal, 520ms, `--ease-out-expo`, 300ms delay) → the log pane attaches (520ms delay) → the tagline types (from 700ms). Everything is in the HTML from the start.
 - **Typewriter:** recruiter tagline + client sub-line type on load and on (re)show; blinking block caret (`step-end`).
 - **Status bar:** the in-view window is marked by state change only (no animation).
-- **Hover:** borders go green (or amber); bars and card title rows flip to reverse video. No lift, no glow. Snappy (~150ms).
+- **Scroll reveal (v3.1, Section.astro):** when a tile in window 2+ crosses 80% down the viewport, its command **types** char by char (≤600ms), then its output **prints block by block** — paragraphs, rows, cards pop in whole at full opacity with **hard cuts, no fades** (≤500ms of output). Fires on entry, so it costs **no extra scrolling** and never hijacks the scroll. Window 1 is never delayed. Scrolling past, tabbing in, a nav jump, an in-page link, `hashchange` or a deep link finishes it instantly. Reduced motion and no-JS: static, everything shown. Hiding is opacity-only, so layout and the accessibility tree never change.
+- **Hover:** borders go green (or amber); card title rows flip to reverse video. No lift, no glow. Snappy (~150ms).
 - All transitions ease out (quart/expo), no bounce. Content is never gated behind a transition (full text ships; type-on is enhancement).
 
 ## §9 — CRT mode (toggleable, ON by default)

@@ -66,3 +66,19 @@ whoami values come from the CV (name, headline, latest role, OS) and GitHub
 
 Every CV/GitHub-sourced string falls back to its `src/i18n/ui.ts` value when
 the CV can't be parsed or GitHub has no data.
+
+## Round 2 — tiles (v3.1, 2026-12-22)
+
+User feedback on the first pass, and what changed in response:
+
+| Feedback | Change |
+|---|---|
+| "the color is too saturated" | Accents softened, same hues: green `#00ff00` → `#6fd987`, amber `#ffb000` → `#dcae5f`, body `#b9f3c0` → `#c4e6c8`; heatmap ramp follows. This overrides the old "colours non-negotiable" pin. Ratios in DESIGN.md §2 (all text ≥ 4.7:1). |
+| "i like the rectangle theme … looks like the hyprland tiles. spread it portfolio wide" | Every pane, recruiter and client, is a tile (`Section.astro`) inside a slice (`Slice.astro`): one 1px border, one gap (`--tile-gap`, `--tile-gap-out`). The tile in view gets the green border (`[data-active]`); the rest stay dim. No glow. |
+| "i dont like the section separators" | No bars, rules or `hr`s between sections; the gap is the separator. The tile's name sits in its top border, btop style (`┌─ 2:experience ── [cv] ┐`). The footer's top rule and the rule under the prompt in skills/services are gone. |
+| Slice order (whoami + about · experience · projects + github · skills) | `windows.ts` and `Home.astro`: four slices; the git log moves out of the hero to sit beside the activity panel. |
+| Experience collapsible, starting collapsed, with bold CV terms as skills | Collapsed rows list `CvRole.highlights` (the bold words per role). |
+| "nothing at first, then … the command is written … then the content appears" / "it shouldnt fade in" | Window 2+: on entry the command types (≤600ms), then the output prints block by block with hard cuts (≤500ms), no opacity transitions, paragraphs not typed. Triggers at 80% viewport height, so no extra scrolling; finishes instantly on scroll-past, focus, nav jumps and deep links. Window 1 is never delayed; reduced motion and no-JS are static. |
+
+The OG card (`scripts/og.mjs` → `public/og.png`) is regenerated with the new
+palette.

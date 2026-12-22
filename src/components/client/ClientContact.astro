@@ -69,16 +69,16 @@ const bookingLabels = {
 )}
 
 <style>
+  /* A filled strip, not a bordered box: a border here would read as a tile
+     nested inside the contact tile, and its green would compete with the
+     active-tile border. */
   .contact-panel {
     padding: var(--space-8) var(--space-6);
     background-color: var(--panel);
-    border: 1px solid var(--green-line);
-    border-radius: var(--radius-md);
   }
   .contact-panel__lead {
     color: var(--green);
     font-size: var(--text-xl);
-    text-shadow: var(--glow-green);
     margin-bottom: var(--space-6);
   }
   .contact-panel__ctas {
