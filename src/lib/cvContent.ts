@@ -19,6 +19,9 @@ export type CvRole = {
 // the PDF, right before the Summary header.
 export type CvContact = {
   name: string;
+  // One-line positioning printed under the name ("Full stack developer who
+  // made the leap into DevOps"). Drives the hero tagline + page title.
+  headline: string;
   location: string;
   phone: string;
   email: string;
@@ -242,12 +245,16 @@ function parseContact(header: string): CvContact {
     const found = first(re);
     return found && !/^https?:/i.test(found) ? `https://${found}` : found;
   };
-  // Location, when present, sits between the name and the first "•" and has a comma.
-  const lead = header.slice(name.length).split('•')[0]?.trim() ?? '';
+  // The lead is whatever sits between the name and the first "•". With a comma
+  // it is a location ("Leiria, Portugal"); without one it is the headline. The
+  // phone number shares that slot (it comes before the first "•"), so strip it.
+  const phone = first(/\+\d[\d ]{6,}\d/);
+  const lead = header.slice(name.length).split('•')[0]?.replace(phone, '').trim() ?? '';
   return {
     name,
+    headline: lead.includes(',') ? '' : lead,
     location: lead.includes(',') ? lead : '',
-    phone: first(/\+\d[\d ]{6,}\d/),
+    phone,
     email: first(/[\w.+-]+@[\w-]+\.[\w.-]+/),
     linkedin: url(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[^\s•]+/i),
     github: url(/(?:https?:\/\/)?(?:www\.)?github\.com\/[^\s•]+/i),
@@ -256,7 +263,7 @@ function parseContact(header: string): CvContact {
 
 // A blank contact — the fallback shape when parsing can't run at all.
 const EMPTY_CONTACT: CvContact = {
-  name: '', location: '', phone: '', email: '', linkedin: '', github: '',
+  name: '', headline: '', location: '', phone: '', email: '', linkedin: '', github: '',
 };
 
 // Public entry: read the locale's CV and parse it. Any failure — missing file,

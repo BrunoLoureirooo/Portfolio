@@ -13,6 +13,7 @@ import EntryMoment from '../components/EntryMoment.astro';
 import SEO from '../components/SEO.astro';
 import Analytics from '../components/Analytics.astro';
 import { useTranslations } from '../i18n/utils';
+import { getIdentity } from '../lib/identity';
 import { startView } from '../config';
 
 interface Props {
@@ -25,9 +26,15 @@ interface Props {
 const lang = Astro.currentLocale ?? 'en';
 const t = useTranslations(lang);
 
-// title/description default to the locale's dictionary values; a page can still
-// override per-page by passing the prop.
-const { title = t('meta.title'), description = t('meta.description') } = Astro.props;
+// title/description come from the CV (name + headline line) so the browser tab
+// and search snippet say what the CV says. Each part falls back to the locale's
+// dictionary value if the CV can't be parsed; a page can still override via props.
+const id = await getIdentity(lang);
+const cvTitle = id.name && id.headline ? `${id.name} — ${id.headline}` : '';
+const {
+  title = cvTitle || t('meta.title'),
+  description = id.headline || t('meta.description'),
+} = Astro.props;
 
 // Split the window title around its path token so the controller can swap just
 // that segment per program (~ / ~/dev / ~/studio). Default ~/dev = recruiter,

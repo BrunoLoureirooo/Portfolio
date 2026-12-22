@@ -48,10 +48,16 @@ export const ui = {
     // last-login + whoami lines reuse the hero keys; these are selector-only.
     'entry.aria': 'Choose how to view this site',
     'entry.greeting': "Hi, I'm Bruno",
+    // Fallback for the whole line when the CV headline is missing. With a
+    // headline, EntryMoment renders `<headline>. ` + entry.choose instead.
     'entry.positioning': 'Software developer. Two ways in — pick the one that fits you:',
+    'entry.choose': 'Two ways in — pick the one that fits you:',
     'entry.cmd': './welcome.sh --select-audience',
     'entry.recruiter.label': '▸ recruiter',
+    // Fallback when the CV has no roles; otherwise lead + latest role + tail.
     'entry.recruiter.desc': 'the engineering — .NET, microservices, live GitHub, deep-dives',
+    'entry.recruiter.lead': 'the engineering — ',
+    'entry.recruiter.tail': ', live GitHub, deep-dives',
     'entry.recruiter.chip': '$ open ~/dev',
     'entry.client.label': '▸ client',
     'entry.client.desc': 'the outcomes — online bookings, deposits, fewer no-shows',
@@ -122,18 +128,15 @@ export const ui = {
     'c.book.stubNote': '# booking automation still being wired up — email me this slot and I’ll confirm it by hand.',
     'c.book.stubCta': '$ email me this slot →',
 
-    // Hero. Terminal-flavor lines (lastlogin/cmd) and the name stay constant;
-    // neofetch labels + technical values are program output (kept as-is); only
-    // the prose values translate. Tagline content fix is tracked separately.
-    'hero.lastlogin': 'Last login: Wed Jun 25 14:08:21 on ttys001',
+    // Hero. Labels are program output (kept as-is in every locale). The
+    // tagline / role / OS / langs VALUES below are only fallbacks: Hero.astro
+    // fills them from the CV and GitHub when those have data.
     'hero.cmd': 'whoami',
     'hero.tagline': 'Backend developer · .NET / JVM',
     'hero.nf.os': 'OS',
     'hero.nf.os.value': 'Arch Linux x86_64',
     'hero.nf.role': 'Role',
     'hero.nf.role.value': 'Software Developer',
-    'hero.nf.uptime': 'Uptime',
-    'hero.nf.uptime.value': '~3 years coding',
     'hero.nf.shell': 'Shell',
     'hero.nf.shell.value': 'zsh',
     'hero.nf.location': 'Location',
@@ -226,9 +229,12 @@ export const ui = {
     'entry.aria': 'Escolhe como ver este site',
     'entry.greeting': 'Olá, sou o Bruno',
     'entry.positioning': 'Programador de software. Duas entradas — escolhe a que te encaixa:',
+    'entry.choose': 'Duas entradas — escolhe a que te encaixa:',
     'entry.cmd': './welcome.sh --select-audience',
     'entry.recruiter.label': '▸ recrutador',
     'entry.recruiter.desc': 'a engenharia — .NET, microserviços, GitHub ao vivo, deep-dives',
+    'entry.recruiter.lead': 'a engenharia — ',
+    'entry.recruiter.tail': ', GitHub ao vivo, deep-dives',
     'entry.recruiter.chip': '$ open ~/dev',
     'entry.client.label': '▸ cliente',
     'entry.client.desc': 'os resultados — marcações online, depósitos, menos faltas',
@@ -289,15 +295,12 @@ export const ui = {
     'c.book.stubNote': '# marcação automática ainda em construção — envia-me este horário por email e confirmo-o manualmente.',
     'c.book.stubCta': '$ enviar este horário por email →',
 
-    'hero.lastlogin': 'Last login: Wed Jun 25 14:08:21 on ttys001',
     'hero.cmd': 'whoami',
     'hero.tagline': 'Programador backend · .NET / JVM',
     'hero.nf.os': 'OS',
     'hero.nf.os.value': 'Arch Linux x86_64',
     'hero.nf.role': 'Role',
     'hero.nf.role.value': 'Programador de Software',
-    'hero.nf.uptime': 'Uptime',
-    'hero.nf.uptime.value': '~3 anos a programar',
     'hero.nf.shell': 'Shell',
     'hero.nf.shell.value': 'zsh',
     'hero.nf.location': 'Location',

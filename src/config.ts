@@ -1,8 +1,8 @@
 // Site-wide configuration knobs (documented in DESIGN.md "Configurable options").
 // One canonical place so previews/tweaks don't hunt through components.
 //
-// Only `startView` is wired today (v2 audience-gated views). The other
-// documented toggles (accent / crt / available) join here as they're built.
+// `startView` and `available` are wired today. The other documented toggles
+// (accent / crt) join here as they're built.
 
 // Which program boots first:
 //   'ask'       → show the entry moment (audience selector) on first visit
@@ -12,6 +12,10 @@
 // pinned to a specific program (then it always wins, for previewing).
 export type StartView = 'ask' | 'recruiter' | 'client';
 export const startView: StartView = 'ask';
+
+// Hero whoami "Status" line. true → "● available for hire"; false → the line
+// is left out entirely (no "not available" wording to maintain).
+export const available = true;
 
 // Booking CTA target (audience-views.md "Decisions to confirm" #6). Set to a
 // scheduling link (Cal.com / Calendly) to send "book a call" straight there;

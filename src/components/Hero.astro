@@ -6,13 +6,13 @@
 // Motion (per /design-motion-principles, Jakub-weighted): a subtle
 // materialize entrance, a typed-on tagline, and one blinking caret. All
 // reduced-motion paths live in this component's <style>/<script>.
-//
-// PHASE 2 TODO: the neofetch "Langs" line + activity could hydrate from the
-// GitHub API. This static markup stays the fallback — keep it stable.
 
 import { cvPath } from '../lib/cv';
 import { getCvContent } from '../lib/cvContent';
+import { getIdentity, lastLoginLine } from '../lib/identity';
+import { getGitHubData } from '../lib/github';
 import { useTranslations } from '../i18n/utils';
+import { available } from '../config';
 
 // Picks /CV.pdf or /CV_PT.pdf based on the current route's locale.
 const cvHref = cvPath(Astro.currentLocale);
@@ -20,23 +20,42 @@ const cvHref = cvPath(Astro.currentLocale);
 // Translation accessor for the current locale.
 const t = useTranslations(Astro.currentLocale);
 
-// Contact links come from the CV header — single source, no duplication.
-const { contact } = await getCvContent(Astro.currentLocale);
+// whoami data. Every value comes from the CV or GitHub when they have it and
+// falls back to the dictionary string when they don't, so the hero is never
+// blank (same pattern as About/Experience).
+const { contact, skills } = await getCvContent(Astro.currentLocale);
+const id = await getIdentity(Astro.currentLocale);
+const gh = await getGitHubData();
 
-// Neofetch rows: each is a (label key, value key) pair into the dictionary.
+const name = id.name || 'Bruno Loureiro';
+const initials = id.initials || 'BL';
+const tagline = id.headline || t('hero.tagline');
+
+// "Last login" banner stamped with the build time (see lastLoginLine).
+const lastLogin = lastLoginLine();
+
+// Top 4 languages by bytes from GitHub (mock data uses the same shape).
+const langs = gh.langs.length
+  ? gh.langs.slice(0, 4).map((l) => l.name).join(', ')
+  : t('hero.nf.langs.value');
+
+// OS = first item of the CV's OS skills group (matched by label in EN/PT).
+const osGroup = skills.find((g) => /^(OS|SO)$/i.test(g.label));
+
+// Rows: label key + resolved value. Uptime was dropped (the CV has no dates to
+// derive it from); Location stays static (the CV header has no location).
 const info = [
-  { k: 'hero.nf.os', v: 'hero.nf.os.value' },
-  { k: 'hero.nf.role', v: 'hero.nf.role.value' },
-  { k: 'hero.nf.uptime', v: 'hero.nf.uptime.value' },
-  { k: 'hero.nf.shell', v: 'hero.nf.shell.value' },
-  { k: 'hero.nf.location', v: 'hero.nf.location.value' },
-  { k: 'hero.nf.langs', v: 'hero.nf.langs.value' },
+  { k: 'hero.nf.os', v: osGroup?.items[0] || t('hero.nf.os.value') },
+  { k: 'hero.nf.role', v: id.role || t('hero.nf.role.value') },
+  { k: 'hero.nf.shell', v: t('hero.nf.shell.value') },
+  { k: 'hero.nf.location', v: t('hero.nf.location.value') },
+  { k: 'hero.nf.langs', v: langs },
 ] as const;
 ---
 
 <section class="hero" id="hero" aria-label="Introduction">
   <div class="hero__inner">
-    <p class="hero__lastlogin">{t('hero.lastlogin')}</p>
+    <p class="hero__lastlogin">{lastLogin}</p>
 
     <p class="hero__cmd">
       <span class="hero__user">bruno@portfolio</span><span class="hero__mark"
@@ -44,16 +63,16 @@ const info = [
       > {t('hero.cmd')}
     </p>
 
-    <h1 class="hero__name">Bruno Loureiro</h1>
+    <h1 class="hero__name">{name}</h1>
 
     <p class="hero__tagline" data-typewriter>
-      <span class="hero__tagline-text">{t('hero.tagline')}</span><span
+      <span class="hero__tagline-text">{tagline}</span><span
         class="caret"
         aria-hidden="true"></span>
     </p>
 
     <div class="neofetch">
-      <div class="neofetch__logo" aria-hidden="true">BL</div>
+      <div class="neofetch__logo" aria-hidden="true">{initials}</div>
       <div class="neofetch__body">
         {/* neofetch's title line: user@host + a separator rule, like the real tool */}
         <p class="neofetch__host">bruno@portfolio</p>
@@ -62,16 +81,21 @@ const info = [
             info.map((row) => (
               <div class="neofetch__row">
                 <dt>{t(row.k)}</dt>
-                <dd>{t(row.v)}</dd>
+                <dd>{row.v}</dd>
               </div>
             ))
           }
-          <div class="neofetch__row neofetch__row--status">
-            <dt>{t('hero.nf.status')}</dt>
-            <dd>
-              <span class="neofetch__dot" aria-hidden="true"></span>{t('hero.nf.status.value')}
-            </dd>
-          </div>
+          {
+            available && (
+              <div class="neofetch__row neofetch__row--status">
+                <dt>{t('hero.nf.status')}</dt>
+                <dd>
+                  <span class="neofetch__dot" aria-hidden="true" />
+                  {t('hero.nf.status.value')}
+                </dd>
+              </div>
+            )
+          }
         </dl>
       </div>
     </div>
