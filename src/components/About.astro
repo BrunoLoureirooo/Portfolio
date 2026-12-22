@@ -4,34 +4,136 @@
 // NOTE: a CV Summary is third-person; that voice carries through to here. To
 // read first-person on the site, write the CV summary in first person — it's
 // the single source.
+//
+// The prompt cats about.md, so the output is drawn as that file with its
+// markdown syntax showing: `# ` heading, `**bold**` key terms, `- ` list of
+// `[text](url)` links. The syntax marks are amber (editor highlighting,
+// DESIGN §2a) and aria-hidden, so screen readers get a plain heading,
+// paragraph and list of links.
 import Section from './Section.astro';
 import { getCvContent } from '../lib/cvContent';
 import { useTranslations } from '../i18n/utils';
 
 const t = useTranslations(Astro.currentLocale);
-const { summary } = await getCvContent(Astro.currentLocale);
+const { summary, contact } = await getCvContent(Astro.currentLocale);
 const bio =
   summary ||
   'Software engineer focused on backend systems — secure, production-ready services built to stay correct under load.';
+
+// Split the bio into plain and **bold** runs: the first occurrence of each
+// key term (i18n `about.keyterms`) that the CV text really contains.
+const hits = t('about.keyterms')
+  .split('|')
+  .map((term) => {
+    const at = bio.toLowerCase().indexOf(term.toLowerCase());
+    return { start: at, end: at + term.length };
+  })
+  .filter((h) => h.start !== -1)
+  .sort((a, b) => a.start - b.start);
+const runs: { text: string; bold: boolean }[] = [];
+let pos = 0;
+for (const h of hits) {
+  if (h.start < pos) continue; // overlapping term: keep the first
+  runs.push({ text: bio.slice(pos, h.start), bold: false });
+  runs.push({ text: bio.slice(h.start, h.end), bold: true });
+  pos = h.end;
+}
+runs.push({ text: bio.slice(pos), bold: false });
+
+// The CV's profile links, shown as markdown links (`[github](github.com/…)`).
+const links = [
+  { label: t('footer.link.github'), href: contact.github },
+  { label: t('footer.link.linkedin'), href: contact.linkedin },
+]
+  .filter((l) => l.href)
+  .map((l) => ({ ...l, shown: l.href.replace(/^https?:\/\/(www\.)?/, '') }));
 ---
 
-<Section id="about" title={t('section.about.title')} cmd={t('section.about.cmd')} meta="cv">
-  <div class="about">
-    <p>{bio}</p>
+<Section id="about" labelledBy="about-heading" cmd={t('section.about.cmd')} meta="cv">
+  <div class="md">
+    <h2 class="md__h1" id="about-heading">
+      <span class="md__mark" aria-hidden="true"># </span>{t('section.about.title')}
+    </h2>
+    <p class="md__p">
+      {
+        runs.map((r) =>
+          r.bold ? (
+            <strong>
+              <span class="md__mark" aria-hidden="true">**</span>
+              {r.text}
+              <span class="md__mark" aria-hidden="true">**</span>
+            </strong>
+          ) : (
+            r.text
+          ),
+        )
+      }
+    </p>
+    {
+      links.length > 0 && (
+        <ul class="md__list">
+          {links.map((l) => (
+            <li>
+              <span class="md__mark" aria-hidden="true">- </span>
+              <a href={l.href} rel="me">
+                <span class="md__mark" aria-hidden="true">[</span>
+                {l.label}
+                <span class="md__mark" aria-hidden="true">](</span>
+                <span class="md__url" aria-hidden="true">{l.shown}</span>
+                <span class="md__mark" aria-hidden="true">)</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
   </div>
 </Section>
 
 <style>
-  .about {
+  .md {
     display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-  }
-
-  .about p {
+    gap: var(--space-5);
     max-width: var(--measure);
-    color: var(--text);
     font-size: var(--text-lg);
     line-height: var(--leading-normal);
+    color: var(--fg);
+  }
+
+  /* Syntax marks: amber, the only place the file's format shows. */
+  .md__mark {
+    color: var(--accent);
+    font-weight: var(--weight-regular);
+    white-space: pre;
+  }
+
+  .md__h1 {
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    color: var(--green);
+  }
+
+  .md__p strong {
+    font-weight: var(--weight-bold);
+    color: var(--fg);
+  }
+
+  .md__list {
+    list-style: none;
+    padding: 0;
+  }
+  .md__list a {
+    color: var(--green);
+  }
+  .md__url {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 640px) {
+    .md {
+      font-size: var(--text-base);
+    }
   }
 </style>

@@ -38,6 +38,9 @@ export const ui = {
     // shell command shown as the visible heading (same in every locale).
     'section.about.title': 'About',
     'section.about.cmd': 'cat about.md',
+    // Terms the about.md bio sets in **bold**, '|'-separated. Only bolded where
+    // the CV summary actually contains them (first occurrence).
+    'about.keyterms': 'DevOps|full stack|infrastructure',
     'section.projects.title': 'Projects',
     'section.projects.cmd': 'ls -la ~/projects',
     'section.experience.title': 'Experience',
@@ -229,6 +232,7 @@ export const ui = {
 
     'section.about.title': 'Sobre',
     'section.about.cmd': 'cat about.md',
+    'about.keyterms': 'DevOps|full stack|infraestrutura',
     'section.projects.title': 'Projetos',
     'section.projects.cmd': 'ls -la ~/projects',
     'section.experience.title': 'Experiência',
