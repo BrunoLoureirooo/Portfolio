@@ -1,8 +1,9 @@
 // Activity — the live GitHub island (Preact, hydrated client:visible).
 //
-// Renders stats, heatmap, commits, AND languages — all live via the shared
-// useGitHubData hook. Server-rendered by Astro for first paint, then polls
-// /api/activity every ~5 min. See docs/features/github-data.md.
+// Renders stats, heatmap and languages — all live via the shared
+// useGitHubData poller. Server-rendered by Astro for first paint, then
+// refreshed every ~5 min. Recent commits live in the GitLog tile beside this
+// one. See docs/features/github-data.md.
 import type { GitHubData } from '../lib/github';
 import { useGitHubData } from '../lib/useGitHubData';
 import { useTranslations } from '../i18n/utils';
@@ -77,20 +78,6 @@ export default function Activity({ initial, locale }: Props) {
       </figure>
 
       <div class="gh__panels">
-        <section class="panel" aria-label={t('activity.panel.commits')}>
-          <p class="panel__cmd">{t('activity.cmd.commits')}</p>
-          <ul class="commits">
-            {data.commits.map((c) => (
-              <li class="commit" key={c.hash}>
-                <span class="commit__hash">{c.hash}</span>
-                <span class="commit__repo">{c.repo}</span>
-                <span class="commit__meta">{c.meta}</span>
-                <span class="commit__msg">{c.msg}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-
         <section class="panel" aria-label={t('activity.panel.langs')}>
           <p class="panel__cmd">{t('activity.cmd.langs')}</p>
           <ul class="langs">
