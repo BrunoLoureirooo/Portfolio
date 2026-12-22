@@ -10,32 +10,33 @@
    ============================================================ */
 
 :root {
-  /* --- Color (committed by brief, non-negotiable) --- */
+  /* --- Color ---
+     v3.1 (user request, 2026-12-22): the pure #00ff00 / #ffb000 pair was too
+     saturated, so the accents are softened (green S≈58%, amber S≈64%). This
+     overrides the old "committed by brief, non-negotiable" pin. Ratios are
+     against --bg; see DESIGN.md §2. */
   --bg: #0a0a0a;        /* terminal screen */
   --page-bg: #060806;   /* behind the window (faint green radial glow at top) */
-  --panel: #0d110d;     /* cards, stat boxes */
-  --border: #1b291b;    /* hairline borders */
-  --green: #00ff00;     /* PRIMARY: prompts, headings, key accents (the star) */
-  --fg: #b9f3c0;        /* body text (soft, readable green) */
-  --muted: #5f8f68;     /* secondary text, labels */
-  --dim: #56895f;       /* tertiary: timestamps, comments, file perms.
-                           Raised from #3a6a45 to clear WCAG AA 4.5:1 on --bg
-                           and --panel (it's used as small body text). */
-  --accent: #ffb000;    /* amber: the ONE second color — :~$ marks, tags, CV button, section command prompts */
-  --status-available: #39d353; /* bright green — "● available for hire" line */
+  --panel: #0e120f;     /* tile strips, stat boxes */
+  --border: #1d261f;    /* hairline rules inside tiles */
+  --green: #6fd987;     /* PRIMARY: prompts, headings, key accents (11.3:1) */
+  --fg: #c4e6c8;        /* body text, soft mint (14.6:1) */
+  --muted: #6f8f74;     /* secondary text, labels (5.5:1; 5.3:1 on --panel) */
+  --dim: #68876d;       /* tertiary: timestamps, comments (5.0:1; 4.7:1 on --panel) */
+  --accent: #dcae5f;    /* amber: the ONE second color — :~$ marks, chips, CV button (9.7:1) */
+  --status-available: var(--green); /* "● available for hire" line */
 
-  /* Accent (amber) at low alpha — pill fills, tag chips, focus rings */
-  --accent-dim: rgba(255, 176, 0, 0.12);
-  --accent-ring: rgba(255, 176, 0, 0.5);
+  /* Accent (amber) at low alpha — chip fills, focus rings */
+  --accent-dim: rgba(220, 174, 95, 0.12);
+  --accent-ring: rgba(220, 174, 95, 0.5);
 
-  /* Green at low alpha — chip fills, neofetch panel wash */
-  --green-dim: rgba(0, 255, 0, 0.10);
-  /* Dim green hairline — visible-but-quiet green rules (neofetch logo border,
-     header separator). Brighter than --border, softer than --green. */
-  --green-line: rgba(0, 255, 0, 0.22);
+  /* Green at low alpha — chip fills, page wash */
+  --green-dim: rgba(111, 217, 135, 0.10);
+  /* Dim green hairline — visible-but-quiet green rules. */
+  --green-line: rgba(111, 217, 135, 0.24);
 
-  /* Reverse video — the tmux status-bar / section-bar treatment: bright
-     field, screen-black text (≈15:1). Amber variant for the CV action. */
+  /* Reverse video — status bar, active tile strip: green field, screen-black
+     text (11.3:1). Amber variant for the CV action (9.7:1). */
   --rev-bg: var(--green);
   --rev-fg: var(--bg);
   --rev-accent-bg: var(--accent);
@@ -45,12 +46,13 @@
   --text: var(--fg);
   --surface: var(--panel);
 
-  /* GitHub contribution heatmap ramp (GitHub's own greens, by intensity) */
-  --heat-0: #0d1f14;    /* empty */
-  --heat-1: #0e4429;
-  --heat-2: #006d32;
-  --heat-3: #26a641;
-  --heat-4: #39d353;    /* busiest */
+  /* Contribution heatmap ramp — 5 steps from screen-dark to --green
+     (was GitHub's own saturated greens; softened with the palette). */
+  --heat-0: #142019;    /* empty */
+  --heat-1: #1e4229;
+  --heat-2: #2d6b3d;
+  --heat-3: #4a9f5f;
+  --heat-4: #6fd987;    /* busiest */
 
   /* Terminal window traffic-light dots */
   --dot-red: #ff5f56;
@@ -59,7 +61,7 @@
 
   /* Glow — the hero name ONLY. Glow everywhere meant nothing stood out.
      --glow-green is retired to `none` so any leftover use is a no-op. */
-  --glow-name: 0 0 18px rgba(0, 255, 0, 0.45), 0 0 2px rgba(0, 255, 0, 0.6);
+  --glow-name: 0 0 18px rgba(111, 217, 135, 0.35), 0 0 2px rgba(111, 217, 135, 0.5);
   --glow-green: none;
   /* The window sits on the page with real depth (offset + blur), not a halo. */
   --shadow-window: 0 30px 80px -30px rgba(0, 0, 0, 0.9), 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -124,6 +126,16 @@
   --measure: 72ch;       /* prose max width (~65–75 characters) */
   --container: 1360px;   /* terminal window max width (was 1080: left 360px dead at 1440) */
   --gutter: clamp(16px, 3.2vw, 48px); /* inner horizontal padding */
+
+  /* --- Tiles (v3.1): every pane is a tiling-WM window, like Hyprland. ---
+     One border, one gap. gaps_in = between tiles, gaps_out = window edge.
+     The tile in view (or under the pointer) gets the active border. */
+  --tile-gap: 0.625rem;                    /* gaps_in, 10px */
+  --tile-gap-out: clamp(10px, 1.6vw, 20px); /* gaps_out */
+  --tile-line: #2a392d;                    /* inactive border */
+  --tile-line-active: var(--green);        /* focused-window border */
+  --tile-border: 1px solid var(--tile-line);
+  --tile-pad: clamp(var(--space-4), 2.4vw, var(--space-10)); /* inside a tile */
 
   /* --- Z-index: semantic scale, no magic numbers --- */
   --z-base: 0;
