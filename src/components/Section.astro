@@ -314,8 +314,11 @@ const reveal = (p?.win ?? 1) > 1;
     window.addEventListener(
       'scroll',
       () => {
-        for (const s of pending.values())
-          if (s.started && s.tile.getBoundingClientRect().top < 0) finish(s.tile);
+        for (const s of pending.values()) {
+          const r = s.tile.getBoundingClientRect();
+          // started and its top is gone, or skipped entirely in one jump
+          if ((s.started && r.top < 0) || r.bottom < 0) finish(s.tile);
+        }
       },
       { passive: true },
     );
