@@ -204,6 +204,10 @@ const reveal = (p?.win ?? 1) > 1;
   function hide(tile: HTMLElement) {
     const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
     if (cmd) {
+      // Hold the prompt line at its full height: on narrow screens the
+      // command wraps, and typing it would otherwise push the tile down a line.
+      const line = cmd.parentElement!;
+      line.style.minHeight = `${line.offsetHeight}px`;
       cmd.dataset.full = cmd.textContent ?? '';
       cmd.textContent = '';
     }
@@ -232,7 +236,10 @@ const reveal = (p?.win ?? 1) > 1;
     if (!s) return;
     s.timers.forEach((id) => clearTimeout(id));
     const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
-    if (cmd && cmd.dataset.full !== undefined) cmd.textContent = cmd.dataset.full;
+    if (cmd && cmd.dataset.full !== undefined) {
+      cmd.textContent = cmd.dataset.full;
+      cmd.parentElement!.style.minHeight = '';
+    }
     show(s.blocks);
     tile.classList.remove('is-printing');
     pending.delete(tile);
