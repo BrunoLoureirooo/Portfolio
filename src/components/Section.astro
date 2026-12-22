@@ -206,6 +206,19 @@ const reveal = (p?.win ?? 1) > 1;
     pending.set(tile, { tile, blocks, timers: [], started: false });
   }
 
+  // Print blocks in one hard cut. Some elements carry their own opacity
+  // transition (global.css gives every <a> one), which would turn the cut into
+  // a fade — so transitions are off for the frame the class comes off.
+  function show(blocks: HTMLElement[]) {
+    const prev = blocks.map((b) => b.style.transition);
+    blocks.forEach((b) => {
+      b.style.transition = 'none';
+      b.classList.remove('rv');
+    });
+    if (blocks.length) void blocks[0].offsetWidth; // commit the style first
+    blocks.forEach((b, i) => (b.style.transition = prev[i]));
+  }
+
   // Show everything now, cancelling any running animation.
   function finish(tile: HTMLElement) {
     const s = pending.get(tile);
@@ -213,7 +226,7 @@ const reveal = (p?.win ?? 1) > 1;
     s.timers.forEach((id) => clearTimeout(id));
     const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
     if (cmd && cmd.dataset.full !== undefined) cmd.textContent = cmd.dataset.full;
-    s.blocks.forEach((b) => b.classList.remove('rv'));
+    show(s.blocks);
     tile.classList.remove('is-printing');
     pending.delete(tile);
   }
@@ -237,7 +250,7 @@ const reveal = (p?.win ?? 1) > 1;
     for (let k = 0; k < steps; k++)
       timers.push(
         window.setTimeout(() => {
-          blocks.slice(k * per, (k + 1) * per).forEach((b) => b.classList.remove('rv'));
+          show(blocks.slice(k * per, (k + 1) * per));
         }, start + k * gap),
       );
     // 3. drop the caret, done
