@@ -17,6 +17,7 @@ export const languages = {
 export const ui = {
   en: {
     'nav.cv': '$ wget cv.pdf',
+    'nav.whoami': 'whoami',
     'nav.about': 'about',
     'nav.projects': 'projects',
     'nav.experience': 'experience',
@@ -26,6 +27,7 @@ export const ui = {
     'nav.switch.client': '→ client',
     'nav.switch.recruiter': '→ recruiter',
     // Client-view section tabs (shown only on the client program).
+    'nav.c.pitch': 'pitch',
     'nav.c.services': 'services',
     'nav.c.work': 'work',
     'nav.c.about': 'about',
@@ -148,6 +150,10 @@ export const ui = {
     'hero.link.github': '~/github',
     'hero.link.email': '↳ email',
     'hero.link.resume': 'resume.pdf ↓',
+    // Right-hand hero pane: live commit log (HeroLog.tsx).
+    'hero.log.label': 'Recent commits on GitHub',
+    'hero.log.cmd': 'git log --all --oneline',
+    'hero.log.more': 'full activity',
 
     // Footer. `exit` and the link labels are terminal/proper-noun constants;
     // the closed-connection line and the sign-off translate.
@@ -203,6 +209,7 @@ export const ui = {
   },
   pt: {
     'nav.cv': '$ wget cv.pdf',
+    'nav.whoami': 'whoami',
     'nav.about': 'sobre',
     'nav.projects': 'projetos',
     'nav.experience': 'experiência',
@@ -210,6 +217,7 @@ export const ui = {
     'nav.github': 'github',
     'nav.switch.client': '→ cliente',
     'nav.switch.recruiter': '→ recrutador',
+    'nav.c.pitch': 'pitch',
     'nav.c.services': 'serviços',
     'nav.c.work': 'trabalho',
     'nav.c.about': 'sobre',
@@ -312,6 +320,9 @@ export const ui = {
     'hero.link.github': '~/github',
     'hero.link.email': '↳ email',
     'hero.link.resume': 'resume.pdf ↓',
+    'hero.log.label': 'Commits recentes no GitHub',
+    'hero.log.cmd': 'git log --all --oneline',
+    'hero.log.more': 'atividade completa',
 
     'footer.exit': 'exit',
     'footer.closed': 'Ligação a brunoloureiro.dev terminada.',

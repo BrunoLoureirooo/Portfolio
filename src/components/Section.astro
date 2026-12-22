@@ -1,12 +1,18 @@
 ---
 // Section — shared wrapper for every content section below the hero.
-// The heading IS a shell command (the brand's terminal wayfinding):
-//   bruno@portfolio (muted) · :~$ (amber) · <cmd> (bright green, glow)
+// The heading is a numbered reverse-video bar, like a tmux window title:
+//   [n] window-name ───────────── $ <cmd>
+// Number + window name come from src/lib/windows.ts by section id — the same
+// list the status-bar nav reads — so "3:projects" in the nav always lands on
+// the bar that says [3] projects.
 //
 // Props:
-//   id    — anchor target for in-page nav links
-//   title — accessible section name (labels the section for a11y)
-//   cmd   — the shell command shown as the visible heading, e.g. "cat about.md"
+//   id    — anchor target for in-page nav links (and the windows.ts lookup)
+//   title — accessible section name (what screen readers announce)
+//   cmd   — the shell command shown on the right of the bar, e.g. "cat about.md"
+import { windowOf } from '../lib/windows';
+import { useTranslations } from '../i18n/utils';
+
 interface Props {
   id: string;
   title: string;
@@ -15,68 +21,83 @@ interface Props {
 
 const { id, title, cmd } = Astro.props;
 const headingId = `${id}-heading`;
+const t = useTranslations(Astro.currentLocale);
+const w = windowOf(id);
+const n = w?.n ?? '';
+const win = w ? t(w.key) : id;
 ---
 
 <section class="section" id={id} aria-labelledby={headingId}>
+  <h2 class="bar" id={headingId}>
+    {/* The bar is decoration for sighted users; AT gets the plain title. */}
+    <span class="bar__idx" aria-hidden="true">{n}</span>
+    <span class="bar__win" aria-hidden="true">{win}</span>
+    <span class="bar__cmd" aria-hidden="true"><span class="bar__prompt">$</span> {cmd}</span>
+    <span class="sr-only">{title}</span>
+  </h2>
   <div class="section__inner">
-    <h2 class="section__cmd" id={headingId}>
-      <span class="section__user" aria-hidden="true">bruno@portfolio</span><span
-        class="section__mark"
-        aria-hidden="true">:~$</span
-      > <span class="section__name">{cmd}</span>
-      <span class="section__title-sr">{title}</span>
-    </h2>
-    <div class="section__body">
-      <slot />
-    </div>
+    <slot />
   </div>
 </section>
 
 <style>
   .section {
-    padding-block: var(--space-16);
-    border-top: 1px solid var(--border);
+    padding-bottom: var(--space-24);
+  }
+
+  /* Reverse-video bar: bright green field, screen-black text, edge to edge
+     of the window. Big enough (22px bold) to be the clear second level of
+     the hierarchy after the hero name. */
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-4);
+    padding: var(--space-2) var(--gutter);
+    background-color: var(--rev-bg);
+    color: var(--rev-fg);
+    font-size: var(--text-xl);
+    font-weight: var(--weight-bold);
+    line-height: var(--leading-snug);
+    letter-spacing: var(--tracking-normal);
+    text-wrap: initial;
+    /* Offset the in-page scroll so the bar isn't hidden under the sticky chrome. */
+    scroll-margin-top: 6rem;
+  }
+
+  /* Window index as an inverted cell inside the bar (black on green → green on black). */
+  .bar__idx {
+    display: inline-grid;
+    place-items: center;
+    min-width: 1.6em;
+    padding-inline: 0.3em;
+    background-color: var(--rev-fg);
+    color: var(--rev-bg);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The command sits at the far right, lighter: the window name leads. */
+  .bar__cmd {
+    margin-left: auto;
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
+  }
+  .bar__prompt {
+    opacity: 0.7;
   }
 
   .section__inner {
     max-width: var(--container);
     margin-inline: auto;
-    padding-inline: var(--space-6);
+    padding: var(--space-12) var(--gutter) 0;
   }
 
-  /* Prompt-line heading — mono is already global; the command is the star. */
-  .section__cmd {
-    font-size: var(--text-lg);
-    font-weight: var(--weight-regular);
-    letter-spacing: var(--tracking-normal);
-    line-height: var(--leading-snug);
-    margin-bottom: var(--space-8);
-  }
-
-  .section__user {
-    color: var(--muted);
-  }
-  .section__mark {
-    color: var(--accent);
-  }
-  /* Bright green, glowing — the command carries the section's identity. */
-  .section__name {
-    color: var(--green);
-    font-weight: var(--weight-bold);
-    text-shadow: var(--glow-green);
-  }
-
-  /* Human-readable title for assistive tech only; the visible heading is
-     the command, which reads fine, but this gives a cleaner SR label. */
-  .section__title-sr {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+  /* Narrow screens: the command drops under the window name. */
+  @media (max-width: 640px) {
+    .bar__cmd {
+      flex-basis: 100%;
+      margin-left: 0;
+      font-size: var(--text-sm);
+    }
   }
 </style>

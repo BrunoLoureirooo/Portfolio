@@ -1,7 +1,10 @@
 ---
-// Nav + CV bar — the second row of the sticky chrome, just beneath the
-// title bar. Left: a "download CV" action styled as a shell command
-// (a real <a download>). Right: section tabs as bordered pills.
+// Nav — a tmux status bar: the second row of the sticky chrome, just beneath
+// the title bar, in reverse video (green field, black text). Section tabs are
+// tmux "windows" (`3:projects`); the one in view is marked `*` and inverted.
+// Right side: audience switch, language toggle, and the amber CV download
+// (a real <a download>). Window numbers come from src/lib/windows.ts, the same
+// list that numbers the section bars.
 //
 // In-page tab clicks get a timer-based smooth-scroll tween (see <script>),
 // offset by the sticky chrome's height so targets don't hide under it.
@@ -9,6 +12,7 @@
 import LangToggle from './LangToggle.astro';
 import { cvPath } from '../lib/cv';
 import { useTranslations } from '../i18n/utils';
+import { recruiterWindows, clientWindows } from '../lib/windows';
 
 // Picks /CV.pdf or /CV_PT.pdf based on the current route's locale.
 const cvHref = cvPath(Astro.currentLocale);
@@ -16,56 +20,42 @@ const cvHref = cvPath(Astro.currentLocale);
 // Translation accessor for the current locale.
 const t = useTranslations(Astro.currentLocale);
 
-// Each tab pairs an i18n key with its in-page anchor (anchors aren't text).
-const tabs = [
-  { key: 'nav.about', href: '#about' },
-  { key: 'nav.projects', href: '#projects' },
-  { key: 'nav.experience', href: '#experience' },
-  { key: 'nav.skills', href: '#stack' },
-  { key: 'nav.github', href: '#github' },
-] as const;
-
-// Client-view tabs — point at the client program's anchors. Shown only on the
-// client view (global.css gates each tablist by data-view).
-const clientTabs = [
-  { key: 'nav.c.services', href: '#services' },
-  { key: 'nav.c.work', href: '#work' },
-  { key: 'nav.c.about', href: '#c-about' },
-  { key: 'nav.c.contact', href: '#contact' },
-] as const;
+// One tab per window; the index is its position in the list. Client tabs are
+// shown only on the client view (global.css gates each tablist by data-view).
+const tabs = recruiterWindows.map((w, n) => ({ n, href: `#${w.id}`, label: t(w.key) }));
+const clientTabs = clientWindows.map((w, n) => ({ n, href: `#${w.id}`, label: t(w.key) }));
 ---
 
 <nav class="nav" aria-label="Primary">
-  <a class="nav__cv" href={cvHref} download>
-    <span class="nav__cv-cmd">{t('nav.cv')}</span>
-    <span class="nav__cv-arrow" aria-hidden="true">↓</span>
-  </a>
+  <span class="nav__session" aria-hidden="true">[portfolio]</span>
+
+  <ul class="nav__tabs nav__tabs--recruiter">
+    {
+      tabs.map((tab) => (
+        <li>
+          <a class="nav__tab" href={tab.href}>
+            <span class="nav__idx">{tab.n}:</span>
+            {tab.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <ul class="nav__tabs nav__tabs--client">
+    {
+      clientTabs.map((tab) => (
+        <li>
+          <a class="nav__tab" href={tab.href}>
+            <span class="nav__idx">{tab.n}:</span>
+            {tab.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 
   <div class="nav__right">
-    <ul class="nav__tabs nav__tabs--recruiter">
-      {
-        tabs.map((tab) => (
-          <li>
-            <a class="nav__tab" href={tab.href}>
-              {t(tab.key)}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-
-    <ul class="nav__tabs nav__tabs--client">
-      {
-        clientTabs.map((tab) => (
-          <li>
-            <a class="nav__tab" href={tab.href}>
-              {t(tab.key)}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-
     <!-- v2 audience switch — a dashed pill (distinct from the solid section
          tabs). Both render; global.css shows the one matching the active view.
          Clicking swaps the program via the delegated controller. -->
@@ -87,118 +77,171 @@ const clientTabs = [
     </button>
 
     <LangToggle />
+
+    <a class="nav__cv" href={cvHref} download>
+      <span class="nav__cv-cmd">{t('nav.cv')}</span>
+      <span class="nav__cv-arrow" aria-hidden="true">↓</span>
+    </a>
   </div>
 </nav>
 
 <style>
+  /* ---- tmux status bar: the whole row is a reverse-video field ---- */
   .nav {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
-    background-color: var(--panel);
-    border-bottom: 1px solid var(--border);
-  }
-
-  /* CV download — the one amber call-to-action, framed like a command. */
-  .nav__cv {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-xs);
-    color: var(--accent);
-    text-decoration: none;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-sm);
-    padding: var(--space-1) var(--space-3);
-    background-color: var(--accent-dim);
-    transition:
-      background-color var(--duration-base) var(--ease-out-quart),
-      box-shadow var(--duration-base) var(--ease-out-quart);
-  }
-
-  .nav__cv:hover {
-    text-decoration: none;
-    background-color: var(--accent-ring);
-    color: var(--bg);
-  }
-
-  .nav__cv-arrow {
+    align-items: stretch;
+    gap: var(--space-4);
+    padding-inline: var(--space-2);
+    background-color: var(--rev-bg);
+    color: var(--rev-fg);
+    font-size: var(--text-sm);
     font-weight: var(--weight-bold);
+    line-height: 1;
+  }
+
+  .nav__session {
+    align-self: center;
+    padding-inline: var(--space-2);
+  }
+
+  /* Window list. `display` is owned by global.css so a data-view rule can
+     swap the recruiter/client lists without a specificity fight. Scrolls
+     sideways when it doesn't fit (mobile) instead of disappearing. */
+  .nav__tabs {
+    list-style: none;
+    padding: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav__tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* One window: black text on green. Hover and the in-view window invert
+     (green on black); the in-view one also gets tmux's `*` marker. */
+  .nav__tab {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    min-height: 2.25rem;
+    padding-inline: var(--space-3);
+    color: var(--rev-fg);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .nav__idx {
+    font-weight: var(--weight-regular);
+  }
+  .nav__tab:hover,
+  .nav__tab[aria-current='true'] {
+    background-color: var(--rev-fg);
+    color: var(--rev-bg);
+    text-decoration: none;
+  }
+  .nav__tab[aria-current='true']::after {
+    content: '*';
+  }
+
+  /* Focus on the green field: a screen-black ring just outside the item,
+     visible whether the item itself is green or inverted. */
+  .nav :global(:focus-visible) {
+    outline: 2px solid var(--rev-fg);
+    outline-offset: -4px;
+  }
+  .nav__tab:focus-visible {
+    outline-color: var(--rev-bg);
+    background-color: var(--rev-fg);
+    color: var(--rev-bg);
   }
 
   .nav__right {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-
-  .nav__tabs {
-    list-style: none;
-    padding: 0;
-    flex-wrap: wrap;
     gap: var(--space-2);
-    /* `display` is owned by global.css so a data-view rule can hide the
-       recruiter tabs on the client view without a specificity fight. */
+    margin-left: auto;
+    padding-block: var(--space-1);
+    /* LangToggle colours (it reads these): black ink on the green field. */
+    --lt-ink: var(--rev-fg);
+    --lt-field: var(--rev-bg);
   }
 
-  /* Bordered pills, muted at rest → amber text + border on hover/focus. */
-  .nav__tab {
-    display: inline-block;
-    font-size: var(--text-xs);
-    color: var(--muted);
-    text-decoration: none;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-full);
-    padding: var(--space-1) var(--space-3);
-    transition:
-      color var(--duration-base) var(--ease-out-quart),
-      border-color var(--duration-base) var(--ease-out-quart);
-  }
-
-  .nav__tab:hover,
-  .nav__tab:focus-visible {
-    color: var(--accent);
-    border-color: var(--accent);
-    text-decoration: none;
-  }
-
-  /* v2 switch pill — dashed border sets it apart from the solid section tabs.
-     `display` is owned by global.css (shown per active view). */
+  /* Audience switch: dashed outline in screen black, so it reads as a
+     different kind of control from the windows. `display` lives in global.css. */
   .nav__switch {
-    font-size: var(--text-xs);
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-full);
-    padding: var(--space-1) var(--space-3);
+    font: inherit;
+    color: var(--rev-fg);
     background: transparent;
-    font-family: inherit;
+    border: 1px dashed var(--rev-fg);
+    padding: var(--space-2) var(--space-3);
     cursor: pointer;
-    transition:
-      color var(--duration-base) var(--ease-out-quart),
-      border-color var(--duration-base) var(--ease-out-quart);
+    white-space: nowrap;
   }
-
-  /* → client = amber (the freelance world); → recruiter = green (the dev world). */
-  .nav__switch--to-client {
+  .nav__switch:hover {
+    background-color: var(--rev-fg);
+    color: var(--rev-bg);
+  }
+  /* → client previews the amber world: amber text once inverted. */
+  .nav__switch--to-client:hover {
     color: var(--accent);
   }
-  .nav__switch--to-client:hover,
-  .nav__switch--to-client:focus-visible {
-    border-color: var(--accent);
+
+  /* CV download — the one amber block on the bar: amber field, black text. */
+  .nav__cv {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--rev-accent-bg);
+    color: var(--rev-fg);
+    text-decoration: none;
+    white-space: nowrap;
   }
-  .nav__switch--to-recruiter {
-    color: var(--green);
-  }
-  .nav__switch--to-recruiter:hover,
-  .nav__switch--to-recruiter:focus-visible {
-    border-color: var(--green);
+  .nav__cv:hover {
+    background-color: var(--rev-fg);
+    color: var(--accent);
+    text-decoration: none;
   }
 
-  /* Tablist visibility (per-view + mobile) is owned by global.css so the two
-     programs' tabs gate cleanly without a cross-stylesheet specificity tie. */
+  /* Mobile: two rows. Actions on top, the window list below as one
+     sideways-scrolling strip, so every section stays one tap away. */
+  @media (max-width: 760px) {
+    .nav {
+      flex-wrap: wrap;
+      gap: 0;
+      padding-inline: 0;
+    }
+    .nav__session {
+      display: none;
+    }
+    .nav__right {
+      order: -1;
+      width: 100%;
+      justify-content: flex-end;
+      padding: var(--space-1) var(--space-2);
+      background-color: var(--panel);
+      color: var(--fg);
+      --lt-ink: var(--accent);
+      --lt-field: var(--bg);
+    }
+    .nav__tabs {
+      flex-basis: 100%;
+    }
+    /* On the dark actions row the switch reads in the page colours. */
+    .nav__switch {
+      color: var(--green);
+      border-color: var(--green);
+    }
+    .nav__switch--to-client {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .nav__right :global(:focus-visible) {
+      outline-color: var(--accent);
+      outline-offset: 2px;
+    }
+  }
 </style>
 
 <script>
@@ -246,4 +289,34 @@ const clientTabs = [
       history.pushState(null, '', id);
     });
   });
+
+  // Mark the window in view (tmux's `*`). An IntersectionObserver watches each
+  // section; the one crossing a line ~40% down the viewport is "current".
+  // Hidden programs (display:none) never intersect, so only the visible
+  // program's tabs ever light up. Purely a state change, no animation.
+  const tabsById = new Map<string, HTMLAnchorElement[]>();
+  document.querySelectorAll<HTMLAnchorElement>('.nav__tab').forEach((a) => {
+    const id = a.getAttribute('href')?.slice(1);
+    if (id) tabsById.set(id, [...(tabsById.get(id) ?? []), a]);
+  });
+  const spy = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        document
+          .querySelectorAll('.nav__tab[aria-current]')
+          .forEach((a) => a.removeAttribute('aria-current'));
+        for (const a of tabsById.get(entry.target.id) ?? []) {
+          a.setAttribute('aria-current', 'true');
+          // Keep the current window visible in the scrolling strip (mobile).
+          a.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
+      }
+    },
+    { rootMargin: '-40% 0px -55% 0px' },
+  );
+  for (const id of tabsById.keys()) {
+    const el = document.getElementById(id);
+    if (el) spy.observe(el);
+  }
 </script>

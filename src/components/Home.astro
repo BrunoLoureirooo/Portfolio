@@ -21,14 +21,16 @@ import ClientContact from './client/ClientContact.astro';
 ---
 
 <main>
-  <!-- Recruiter program (v1). Default-visible → crawlers & no-JS land here. -->
+  <!-- Recruiter program. Default-visible → crawlers & no-JS land here.
+       Order = src/lib/windows.ts (window numbers in nav + section bars).
+       Experience and live work come before the skills list: proof first. -->
   <div data-view-content="recruiter">
     <Hero />
     <About />
-    <Projects />
     <Experience />
-    <Stack />
+    <Projects />
     <GitHub />
+    <Stack />
   </div>
 
   <!-- Client program (v2). Shown only when data-view='client'. -->
