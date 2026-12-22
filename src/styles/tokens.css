@@ -11,18 +11,19 @@
 
 :root {
   /* --- Color ---
-     v3.1 (user request, 2026-12-22): the pure #00ff00 / #ffb000 pair was too
-     saturated, so the accents are softened (green S≈58%, amber S≈64%). This
-     overrides the old "committed by brief, non-negotiable" pin. Ratios are
+     v3.2 (user request, 2026-12-22): the pure #00ff00 / #ffb000 pair was too
+     bright. Green stays the original pure hue (HSL 120), just darker (#00cc00);
+     every green tint sits in that same hue-120 family, toned down. Amber is
+     softened (S≈64%). Overrides the old "committed by brief" pin. Ratios are
      against --bg; see DESIGN.md §2. */
   --bg: #0a0a0a;        /* terminal screen */
   --page-bg: #060806;   /* behind the window (faint green radial glow at top) */
-  --panel: #0e120f;     /* tile strips, stat boxes */
-  --border: #1d261f;    /* hairline rules inside tiles */
-  --green: #6fd987;     /* PRIMARY: prompts, headings, key accents (11.3:1) */
-  --fg: #c4e6c8;        /* body text, soft mint (14.6:1) */
-  --muted: #6f8f74;     /* secondary text, labels (5.5:1; 5.3:1 on --panel) */
-  --dim: #68876d;       /* tertiary: timestamps, comments (5.0:1; 4.7:1 on --panel) */
+  --panel: #0d110d;     /* tile strips, stat boxes */
+  --border: #1b291b;    /* hairline rules inside tiles */
+  --green: #00cc00;     /* PRIMARY: prompts, headings, key accents (9.1:1) */
+  --fg: #bfe8bf;        /* body text, soft green (14.6:1) */
+  --muted: #5a965a;     /* secondary text, labels (5.6:1; 5.4:1 on --panel) */
+  --dim: #528c52;       /* tertiary: timestamps, comments (4.9:1; 4.7:1 on --panel) */
   --accent: #dcae5f;    /* amber: the ONE second color — :~$ marks, chips, CV button (9.7:1) */
   --status-available: var(--green); /* "● available for hire" line */
 
@@ -31,12 +32,12 @@
   --accent-ring: rgba(220, 174, 95, 0.5);
 
   /* Green at low alpha — chip fills, page wash */
-  --green-dim: rgba(111, 217, 135, 0.10);
+  --green-dim: rgba(0, 204, 0, 0.10);
   /* Dim green hairline — visible-but-quiet green rules. */
-  --green-line: rgba(111, 217, 135, 0.24);
+  --green-line: rgba(0, 204, 0, 0.24);
 
   /* Reverse video — status bar, active tile strip: green field, screen-black
-     text (11.3:1). Amber variant for the CV action (9.7:1). */
+     text (9.1:1). Amber variant for the CV action (9.7:1). */
   --rev-bg: var(--green);
   --rev-fg: var(--bg);
   --rev-accent-bg: var(--accent);
@@ -47,21 +48,21 @@
   --surface: var(--panel);
 
   /* Contribution heatmap ramp — 5 steps from screen-dark to --green
-     (was GitHub's own saturated greens; softened with the palette). */
-  --heat-0: #142019;    /* empty */
-  --heat-1: #1e4229;
-  --heat-2: #2d6b3d;
-  --heat-3: #4a9f5f;
-  --heat-4: #6fd987;    /* busiest */
+     (hue 120, same family as --green). */
+  --heat-0: #102010;    /* empty */
+  --heat-1: #0f3a0f;
+  --heat-2: #0b6b0b;
+  --heat-3: #08a008;
+  --heat-4: #00cc00;    /* busiest */
 
   /* Terminal window traffic-light dots */
   --dot-red: #c9706a;   /* toned down to sit with the desaturated palette */
   --dot-yellow: #c9a35f;
-  --dot-green: #6aa877;
+  --dot-green: #3fa03f;
 
   /* Glow — the hero name ONLY. Glow everywhere meant nothing stood out.
      --glow-green is retired to `none` so any leftover use is a no-op. */
-  --glow-name: 0 0 18px rgba(111, 217, 135, 0.35), 0 0 2px rgba(111, 217, 135, 0.5);
+  --glow-name: 0 0 18px rgba(0, 204, 0, 0.4), 0 0 2px rgba(0, 204, 0, 0.55);
   --glow-green: none;
   /* The window sits on the page with real depth (offset + blur), not a halo. */
   --shadow-window: 0 30px 80px -30px rgba(0, 0, 0, 0.9), 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -132,7 +133,7 @@
      The tile in view (or under the pointer) gets the active border. */
   --tile-gap: 0.625rem;                    /* gaps_in, 10px */
   --tile-gap-out: clamp(10px, 1.6vw, 20px); /* gaps_out */
-  --tile-line: #36493a;                    /* inactive border (2.05:1 on bg) */
+  --tile-line: #2e4a2e;                    /* inactive border (2.01:1 on bg) */
   --tile-line-active: var(--green);        /* focused-window border */
   --tile-border: 1px solid var(--tile-line);
   --tile-pad: clamp(var(--space-4), 2.4vw, var(--space-10)); /* inside a tile */
