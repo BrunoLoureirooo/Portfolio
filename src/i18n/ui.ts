@@ -160,7 +160,6 @@ export const ui = {
     'stack.backend': 'backend/',
     'stack.data': 'data/',
     'stack.tooling': 'tooling/',
-    'stack.learning': 'learning/',
 
     // Activity island. Some values are composed with a number at runtime
     // (e.g. `2` + `m ago`, count + caption), so those parts are split keys.
@@ -322,7 +321,6 @@ export const ui = {
     'stack.backend': 'backend/',
     'stack.data': 'dados/',
     'stack.tooling': 'ferramentas/',
-    'stack.learning': 'a-aprender/',
 
     'activity.live': 'a transmitir da API do GitHub',
     'activity.mock': 'dados fictícios — define GITHUB_TOKEN para ativar',

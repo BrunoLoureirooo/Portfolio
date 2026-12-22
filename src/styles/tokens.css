@@ -38,12 +38,6 @@
   --text: var(--fg);
   --surface: var(--panel);
 
-  /* "Currently learning" amber marker (Stack). NOTE: amber is now the
-     general accent, so this marker needs a distinguishing treatment —
-     reconcile when Stack is reworked. Kept defined to avoid breakage. */
-  --learning: #e3b341;
-  --learning-dim: rgba(227, 179, 65, 0.1);
-
   /* GitHub contribution heatmap ramp (GitHub's own greens, by intensity) */
   --heat-0: #0d1f14;    /* empty */
   --heat-1: #0e4429;

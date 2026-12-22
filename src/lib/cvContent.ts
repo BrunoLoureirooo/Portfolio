@@ -26,10 +26,14 @@ export type CvContact = {
   github: string;
 };
 
+// One skills group from the CV, e.g. { label: 'Platform', items: ['Kubernetes', ...] }.
+export type CvSkillGroup = { label: string; items: string[] };
+
 export type CvContent = {
   summary: string;
   experience: CvRole[];
   contact: CvContact;
+  skills: CvSkillGroup[];
 };
 
 // Which PDF to read per locale (filesystem paths, relative to project root).
@@ -39,19 +43,33 @@ const CV_FILE: Record<string, string> = {
 };
 
 // Section headers differ by language; the parser slices between these.
-type Headers = { sumStart: string; sumEnd: string; expStart: string; expEnd: string };
+type Headers = {
+  sumStart: string;
+  sumEnd: string;
+  expStart: string;
+  expEnd: string;
+  skillsStart: string;
+  skillsEnd: string;
+  skillsSkip: string; // label of the group left out of the site (the Courses list)
+};
 const HEADERS: Record<string, Headers> = {
   en: {
     sumStart: 'Summary ',
     sumEnd: ' Skills & Certifications',
     expStart: 'Work Experience ',
     expEnd: ' Projects ',
+    skillsStart: 'Skills & Certifications ',
+    skillsEnd: ' Work Experience',
+    skillsSkip: 'Courses',
   },
   pt: {
     sumStart: 'Resumo ',
     sumEnd: ' Competências e Certificações',
     expStart: 'Experiência Profissional ',
     expEnd: ' Projetos ',
+    skillsStart: 'Competências e Certificações ',
+    skillsEnd: ' Experiência Profissional',
+    skillsSkip: 'Cursos',
   },
 };
 
@@ -127,6 +145,28 @@ function parseExperience(block: string): CvRole[] {
       stack: inferStack(bullets),
     },
   ];
+}
+
+// Parse the Skills block ("Label: a · b · c Label2: d · e ...") into groups.
+// The merged PDF text is one line, so wrapped lines are already joined by spaces.
+// A label is one word followed by ":" and a space; items split on "·" (but not
+// inside parentheses). The `skip` group (Courses) is dropped by label, not position.
+function parseSkills(block: string, skip: string): CvSkillGroup[] {
+  const labels = [...block.matchAll(/(?:^|\s)([^\s:·]+):\s/g)];
+  const groups: CvSkillGroup[] = [];
+  labels.forEach((m, i) => {
+    const label = m[1];
+    if (label.toLowerCase() === skip.toLowerCase()) return;
+    const start = (m.index ?? 0) + m[0].length;
+    const end = labels[i + 1]?.index ?? block.length;
+    const items = block
+      .slice(start, end)
+      .split(/·(?![^(]*\))/) // "·" not followed by a ")" before any "(" → outside parens
+      .map((x) => x.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+    if (items.length) groups.push({ label, items });
+  });
+  return groups;
 }
 
 // One visual line of the PDF: its left edge and text.
@@ -236,9 +276,10 @@ export async function getCvContent(locale: string | undefined): Promise<CvConten
         ? experience
         : parseUndatedRoles(await extractCvLines(CV_FILE[key]), h),
       contact: parseContact(header),
+      skills: parseSkills(between(text, h.skillsStart, h.skillsEnd), h.skillsSkip),
     };
   } catch (err) {
     console.warn('[cv] parse failed, using fallback:', err);
-    return { summary: '', experience: [], contact: EMPTY_CONTACT };
+    return { summary: '', experience: [], contact: EMPTY_CONTACT, skills: [] };
   }
 }

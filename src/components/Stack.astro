@@ -1,23 +1,27 @@
 ---
-// Stack — grouped by domain. Established groups render green pills; the
-// learning/ group is amber-marked (the ONE place --learning appears) and
-// sits openly beside the rest, not hidden or apologized for.
+// Stack — skills grouped as the CV groups them (labels + items parsed from the
+// CV PDF at build, locale-aware). If parsing yields no groups, falls back to
+// the hardcoded groups below. See docs/features/cv-content.md.
 import Section from './Section.astro';
+import { getCvContent } from '../lib/cvContent';
 import { useTranslations } from '../i18n/utils';
 
 const t = useTranslations(Astro.currentLocale);
+const { skills } = await getCvContent(Astro.currentLocale);
 
-// Data-driven: edit these arrays, the markup follows. Established stack first.
+// Fallback data: edit these arrays, the markup follows.
 // `labelKey` is an i18n key; the tech items are proper nouns (not translated).
-const groups = [
+const fallback = [
   { labelKey: 'stack.languages', items: ['C#', 'SQL', 'TypeScript'] },
   { labelKey: 'stack.backend', items: ['.NET', 'ASP.NET Core', 'Entity Framework'] },
   { labelKey: 'stack.data', items: ['PostgreSQL', 'SQL Server', 'Redis'] },
   { labelKey: 'stack.tooling', items: ['Docker', 'Git', 'CI / CD', 'Azure'] },
 ] as const;
 
-// Kept separate because it gets the amber learning marker.
-const learning = { labelKey: 'stack.learning', items: ['Java', 'Spring Boot'] } as const;
+// One shape for the markup: CV groups as-is, else the fallback with translated labels.
+const groups = skills.length
+  ? skills
+  : fallback.map((g) => ({ label: t(g.labelKey), items: [...g.items] }));
 ---
 
 <Section id="stack" title={t('section.skills.title')} cmd={t('section.skills.cmd')}>
@@ -25,7 +29,7 @@ const learning = { labelKey: 'stack.learning', items: ['Java', 'Spring Boot'] } 
     {
       groups.map((group) => (
         <div class="group">
-          <p class="group__label">{t(group.labelKey)}</p>
+          <p class="group__label">{group.label}</p>
           <ul class="group__tags">
             {group.items.map((item) => (
               <li class="tag">{item}</li>
@@ -34,15 +38,6 @@ const learning = { labelKey: 'stack.learning', items: ['Java', 'Spring Boot'] } 
         </div>
       ))
     }
-
-    <div class="group group--learning">
-      <p class="group__label">
-        <span class="group__dot" aria-hidden="true"></span>{t(learning.labelKey)}
-      </p>
-      <ul class="group__tags">
-        {learning.items.map((item) => <li class="tag">{item}</li>)}
-      </ul>
-    </div>
   </div>
 </Section>
 
@@ -76,25 +71,5 @@ const learning = { labelKey: 'stack.learning', items: ['Java', 'Spring Boot'] } 
     padding: var(--space-1) var(--space-3);
     border-radius: var(--radius-full);
     border: 1px solid transparent;
-  }
-
-  /* learning/ group — amber marker, the single sanctioned use of --learning */
-  .group--learning .group__label {
-    color: var(--learning);
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-  }
-
-  .group__dot {
-    width: 0.5em;
-    height: 0.5em;
-    border-radius: var(--radius-full);
-    background-color: var(--learning);
-  }
-
-  .group--learning .tag {
-    color: var(--learning);
-    background-color: var(--learning-dim);
   }
 </style>
