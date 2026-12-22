@@ -225,3 +225,16 @@ section.entry {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* --- Scroll reveal (Section.astro) ---
+   A block waiting to "print" is fully transparent; printing removes the class
+   in one hard cut. Opacity (not display/visibility) keeps the layout and the
+   accessibility tree intact. Only active once JS adds html.js-reveal. */
+html.js-reveal .rv {
+  opacity: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  html.js-reveal .rv {
+    opacity: 1 !important;
+  }
+}

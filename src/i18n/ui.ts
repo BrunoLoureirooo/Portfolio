@@ -23,6 +23,7 @@ export const ui = {
     'nav.experience': 'experience',
     'nav.skills': 'skills',
     'nav.github': 'github',
+    'nav.gitlog': 'git log',
     // v2 switch pill — flips to the other program (label = the destination).
     'nav.switch.client': '→ client',
     'nav.switch.recruiter': '→ recruiter',
@@ -215,6 +216,7 @@ export const ui = {
     'nav.experience': 'experiência',
     'nav.skills': 'competências',
     'nav.github': 'github',
+    'nav.gitlog': 'git log',
     'nav.switch.client': '→ cliente',
     'nav.switch.recruiter': '→ recrutador',
     'nav.c.pitch': 'pitch',

@@ -1,13 +1,11 @@
 ---
-// Hero — the 10-second hook, laid out as two tmux panes (window 0):
-//   left  (active, green border): `whoami` → huge block-letter name, amber
-//         typewriter tagline, key/value facts, square action blocks;
-//   right: HeroLog island — live `git log` from GitHub (proof of work up front).
-// See docs/features/terminal-workspace.md (and hero.md for the v1 spec).
+// Hero — the 10-second hook: tile 1 ("1:whoami"), beside About in slice 1.
+// `whoami` → huge block-letter name, amber typewriter tagline, key/value
+// facts, square action blocks. See docs/features/terminal-workspace.md.
 //
-// Motion: the `whoami` command types, then the left pane's output attaches,
-// then the log pane, then the tagline types. Everything is in the HTML from
-// the start; motion only plays over it. Fully static under reduced motion.
+// Motion: `whoami` types, then the output pops in (hard cut), then the
+// tagline types. Everything is in the HTML from the start; motion only plays
+// over it. Fully static under reduced motion. Never waits on scroll.
 
 import { cvPath } from '../lib/cv';
 import { getCvContent } from '../lib/cvContent';
@@ -16,7 +14,7 @@ import { getGitHubData } from '../lib/github';
 import { useTranslations } from '../i18n/utils';
 import { available } from '../config';
 import { blockName } from '../lib/blockFont';
-import HeroLog from './HeroLog';
+import Section from './Section.astro';
 
 // Picks /CV.pdf or /CV_PT.pdf based on the current route's locale.
 const cvHref = cvPath(Astro.currentLocale);
@@ -58,15 +56,10 @@ const info = [
 // The name drawn in █ block letters (one word per line). `cols` = widest line
 // in characters; CSS uses it to size the letters so the name fills the pane.
 const block = blockName(name);
-
-// The log pane only needs commits + two totals; trim the heavy fields
-// (heatmap cells, projects) so they aren't serialised into the page twice.
-const logData = { ...gh, cells: [], projects: [] };
 ---
 
-<section class="hero" id="hero" aria-labelledby="hero-name">
-  <div class="hero__panes">
-    <div class="pane pane--main">
+<Section id="hero" labelledBy="hero-name" meta="cv">
+    <div class="hero">
       <p class="hero__lastlogin">{lastLogin}</p>
 
       <p class="hero__cmd">
@@ -126,42 +119,12 @@ const logData = { ...gh, cells: [], projects: [] };
         </ul>
       </div>
     </div>
-
-    <div class="pane pane--log">
-      {/* client:idle — hydrate once the main thread is free; it's above the fold
-          but not urgent (the build-time commits are already in the HTML). */}
-      <HeroLog client:idle initial={logData} locale={Astro.currentLocale} />
-    </div>
-  </div>
-</section>
+</Section>
 
 <style>
+  /* Lives inside a tile (Section.astro supplies the frame and padding). */
   .hero {
-    padding: var(--space-6) var(--gutter) var(--space-24);
-  }
-
-  /* ---- tmux panes: active pane (left, green border) + log pane ----
-     Fills the first viewport on desktop (minus the sticky chrome) so the
-     hero isn't a small block floating in empty space. */
-  .hero__panes {
-    display: grid;
-    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
-    gap: var(--space-2);
-    min-height: min(54rem, calc(100svh - 9rem));
-  }
-
-  .pane {
-    min-width: 0;
-    padding: var(--space-6) clamp(var(--space-4), 2.5vw, var(--space-10));
-    border: 1px solid var(--border);
-  }
-  /* tmux draws the active pane's border in green. */
-  .pane--main {
-    display: flex;
-    flex-direction: column;
-    border-color: var(--green);
-  }
-  .pane--log {
+    flex: 1;
     display: flex;
     flex-direction: column;
   }
@@ -308,111 +271,25 @@ const logData = { ...gh, cells: [], projects: [] };
     background-color: transparent;
   }
 
-  /* ---- Log pane (HeroLog island). :global because Astro scopes styles to
-     this file and the island's markup is rendered by Preact. ---- */
-  .pane--log :global(.herolog) {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    font-size: var(--text-xs);
-  }
-  .pane--log :global(.herolog__cmd) {
-    display: flex;
-    gap: var(--space-2);
-    align-items: baseline;
-    margin-bottom: var(--space-5);
-    font-size: var(--text-sm);
-    color: var(--fg);
-  }
-  .pane--log :global(.herolog__mark) {
-    color: var(--accent);
-  }
-  /* live / mock tag: a small reverse-video cell at the end of the line. */
-  .pane--log :global(.herolog__tag) {
-    margin-left: auto;
-    padding: 0 var(--space-2);
-    font-size: var(--text-xs);
-    color: var(--muted);
-    border: 1px solid var(--border);
-  }
-  .pane--log :global(.herolog__tag.is-live) {
-    color: var(--rev-fg);
-    background-color: var(--rev-bg);
-    border-color: var(--rev-bg);
-  }
-  .pane--log :global(.herolog__list) {
-    list-style: none;
-    padding: 0;
-    display: grid;
-    gap: var(--space-4);
-  }
-  .pane--log :global(.herolog__row) {
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    gap: var(--space-1) var(--space-3);
-  }
-  .pane--log :global(.herolog__hash) {
-    color: var(--accent);
-  }
-  .pane--log :global(.herolog__repo) {
-    color: var(--green);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pane--log :global(.herolog__meta) {
-    color: var(--dim);
-    font-variant-numeric: tabular-nums;
-  }
-  .pane--log :global(.herolog__msg) {
-    grid-column: 1 / -1;
-    color: var(--fg);
-  }
-  .pane--log :global(.herolog__sum) {
-    margin-top: auto;
-    padding-top: var(--space-6);
-    color: var(--dim);
-  }
-  .pane--log :global(.herolog__sum a) {
-    color: var(--green);
-  }
-
   /* ---- Motion: the one authored moment ----
-     Output and log pane "attach": a top-down clip reveal with an
-     exponential ease-out, staggered after the typed `whoami`. `backwards`
-     holds the start state during the delay. */
+     After `whoami` has typed (~250ms), the output pops in with one hard cut
+     — like stdout appearing — no fade or slide. `backwards` holds the hidden
+     state during the delay; steps(1) makes the change instant. */
   .pane__out {
     display: flex;
     flex-direction: column;
     flex: 1;
-    animation: pane-attach 520ms var(--ease-out-expo) 300ms backwards;
+    animation: out-pop 1ms steps(1) 300ms backwards;
   }
-  .pane--log {
-    animation: pane-attach 520ms var(--ease-out-expo) 520ms backwards;
-  }
-  @keyframes pane-attach {
+  @keyframes out-pop {
     from {
-      clip-path: inset(0 0 100% 0);
-      opacity: 0.4;
-    }
-    to {
-      clip-path: inset(0 0 0 0);
-      opacity: 1;
-    }
-  }
-
-  /* ---- Narrow screens: panes stack, log below ---- */
-  @media (max-width: 900px) {
-    .hero__panes {
-      grid-template-columns: minmax(0, 1fr);
-      min-height: 0;
+      opacity: 0;
     }
   }
 
   /* ---- Reduced motion: no attach, no blink, caret pinned solid ---- */
   @media (prefers-reduced-motion: reduce) {
-    .pane__out,
-    .pane--log {
+    .pane__out {
       animation: none;
     }
     .caret {

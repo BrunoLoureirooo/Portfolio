@@ -1,0 +1,47 @@
+---
+// Slice — one window's worth of tiles, laid out like a tiling window manager:
+// a grid with one shared gap (--tile-gap) between tiles and the outer gap
+// (--tile-gap-out) to the window edge. Stacks to one column on narrow screens.
+//
+// layout:
+//   'full'   — one tile across                      (experience, skills)
+//   'master' — wide left tile + narrower right tile (whoami | about)
+//   'work'   — one tile across, then two below      (projects / github | git log)
+interface Props {
+  layout?: 'full' | 'master' | 'work';
+}
+const { layout = 'full' } = Astro.props;
+---
+
+<div class:list={['slice', `slice--${layout}`]}>
+  <slot />
+</div>
+
+<style>
+  .slice {
+    display: grid;
+    gap: var(--tile-gap);
+    padding: 0 var(--tile-gap-out);
+    margin-bottom: var(--tile-gap);
+  }
+  .slice:first-child {
+    padding-top: var(--tile-gap-out);
+  }
+  .slice--master {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+  .slice--work {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+  /* First tile in the work slice (projects) spans the full width. */
+  .slice--work > :global(:first-child) {
+    grid-column: 1 / -1;
+  }
+
+  @media (max-width: 900px) {
+    .slice--master,
+    .slice--work {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

@@ -1,103 +1,296 @@
 ---
-// Section — shared wrapper for every content section below the hero.
-// The heading is a numbered reverse-video bar, like a tmux window title:
-//   [n] window-name ───────────── $ <cmd>
-// Number + window name come from src/lib/windows.ts by section id — the same
-// list the status-bar nav reads — so "3:projects" in the nav always lands on
-// the bar that says [3] projects.
+// Section — every pane on the page is drawn through this as a *tile*, like a
+// window in a tiling window manager (Hyprland): one shared border and gap
+// (tokens.css --tile-*), the tile's name inset into its top border like
+// tmux/btop pane-border-status ("┌─ 2:experience ───── [cv] ┐"), and inside a
+// shell prompt whose command "prints" the content below it. The gaps between
+// tiles are the only separators on the page.
+//
+// Number + name come from src/lib/windows.ts by pane id — the same list the
+// status-bar nav reads — so the nav tab "2:experience" always lands on the
+// tile labelled "2:experience". Nav.astro marks the tile in view as active.
 //
 // Props:
-//   id    — anchor target for in-page nav links (and the windows.ts lookup)
-//   title — accessible section name (what screen readers announce)
-//   cmd   — the shell command shown on the right of the bar, e.g. "cat about.md"
-import { windowOf } from '../lib/windows';
+//   id         — anchor target (and the windows.ts lookup)
+//   title      — accessible section name (an sr-only h2). Leave it out when
+//                the content brings its own heading, and pass labelledBy.
+//   labelledBy — id of that heading (the hero's h1)
+//   cmd        — command shown on the prompt line, e.g. "cat about.md"
+//   meta       — optional right-hand border tag, e.g. "cv" (data source)
+//
+// Scroll reveal (window 2 and later): see the <script> below.
+import { paneOf } from '../lib/windows';
 import { useTranslations } from '../i18n/utils';
 
 interface Props {
   id: string;
-  title: string;
-  cmd: string;
+  title?: string;
+  labelledBy?: string;
+  cmd?: string;
+  meta?: string;
 }
 
-const { id, title, cmd } = Astro.props;
+const { id, title, labelledBy, cmd, meta } = Astro.props;
 const headingId = `${id}-heading`;
 const t = useTranslations(Astro.currentLocale);
-const w = windowOf(id);
-const n = w?.n ?? '';
-const win = w ? t(w.key) : id;
+const p = paneOf(id);
+const name = p ? t(p.key) : id;
+// "2:experience" for a window's first pane, "3.2:github" for the others.
+const label = p ? `${p.pane > 1 ? `${p.win}.${p.pane}` : p.win}:${name}` : name;
+// Window 1 is above the fold: it never waits on scroll.
+const reveal = (p?.win ?? 1) > 1;
 ---
 
-<section class="section" id={id} aria-labelledby={headingId}>
-  <h2 class="bar" id={headingId}>
-    {/* The bar is decoration for sighted users; AT gets the plain title. */}
-    <span class="bar__idx" aria-hidden="true">{n}</span>
-    <span class="bar__win" aria-hidden="true">{win}</span>
-    <span class="bar__cmd" aria-hidden="true"><span class="bar__prompt">$</span> {cmd}</span>
-    <span class="sr-only">{title}</span>
-  </h2>
-  <div class="section__inner">
-    <slot />
+<section
+  class="tile"
+  id={id}
+  aria-labelledby={title ? headingId : labelledBy}
+  data-win={p?.win}
+  data-reveal={reveal ? '' : undefined}
+>
+  {/* Border labels: decoration for sighted users (the h2 carries the name). */}
+  <span class="tile__label" aria-hidden="true">{label}</span>
+  {meta && <span class="tile__meta" aria-hidden="true">[{meta}]</span>}
+  {title && <h2 class="sr-only" id={headingId}>{title}</h2>}
+  <div class="tile__body">
+    {
+      cmd && (
+        <p class="tile__cmd" aria-hidden="true">
+          <span class="tile__user">bruno@portfolio</span>
+          <span class="tile__mark">:~$</span> <span data-cmd>{cmd}</span>
+          <span class="tile__caret" />
+        </p>
+      )
+    }
+    <div class="tile__out" data-out>
+      <slot />
+    </div>
   </div>
 </section>
 
 <style>
-  .section {
-    padding-bottom: var(--space-24);
-  }
-
-  /* Reverse-video bar: bright green field, screen-black text, edge to edge
-     of the window. Big enough (22px bold) to be the clear second level of
-     the hierarchy after the hero name. */
-  .bar {
+  /* The tile frame. Same border/corner treatment as the original whoami pane:
+     1px, square. The active (in-view) tile swaps to the green border. */
+  .tile {
+    position: relative;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0 var(--space-4);
-    padding: var(--space-2) var(--gutter);
-    background-color: var(--rev-bg);
-    color: var(--rev-fg);
-    font-size: var(--text-xl);
+    flex-direction: column;
+    min-width: 0;
+    border: var(--tile-border);
+    background-color: var(--bg);
+    scroll-margin-top: 6rem; /* land below the sticky chrome on jumps */
+    --tile-ink: var(--muted); /* label colour; follows the border state */
+  }
+  /* Focused window: border and its labels take the accent green. Only a
+     colour swap, so it is the same with or without reduced motion. */
+  .tile[data-active] {
+    border-color: var(--tile-line-active);
+    --tile-ink: var(--green);
+  }
+
+  /* Labels sit ON the top border: centred on the 1px line, with the screen
+     colour behind the text so the line appears to stop either side of it —
+     the "┌─ name ───" look, drawn with the real border so it survives resize. */
+  .tile__label,
+  .tile__meta {
+    position: absolute;
+    top: 0;
+    transform: translateY(-50%);
+    padding-inline: 0.5ch;
+    background-color: var(--bg);
+    color: var(--tile-ink);
+    font-size: var(--text-sm);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+  .tile__label {
+    left: 1.5ch;
+    /* Leave room for the meta tag; ellipsis instead of wrapping on mobile. */
+    max-width: calc(100% - 3ch - 7ch);
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: var(--weight-bold);
-    line-height: var(--leading-snug);
-    letter-spacing: var(--tracking-normal);
-    text-wrap: initial;
-    /* Offset the in-page scroll so the bar isn't hidden under the sticky chrome. */
-    scroll-margin-top: 6rem;
+  }
+  .tile__meta {
+    right: 1.5ch;
   }
 
-  /* Window index as an inverted cell inside the bar (black on green → green on black). */
-  .bar__idx {
-    display: inline-grid;
-    place-items: center;
-    min-width: 1.6em;
-    padding-inline: 0.3em;
-    background-color: var(--rev-fg);
-    color: var(--rev-bg);
-    font-variant-numeric: tabular-nums;
+  .tile__body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: calc(var(--tile-pad) + 0.25rem) var(--tile-pad) var(--tile-pad);
   }
 
-  /* The command sits at the far right, lighter: the window name leads. */
-  .bar__cmd {
-    margin-left: auto;
+  .tile__cmd {
+    margin-bottom: var(--space-6);
     font-size: var(--text-base);
-    font-weight: var(--weight-medium);
+    color: var(--fg);
   }
-  .bar__prompt {
-    opacity: 0.7;
+  .tile__user {
+    color: var(--green);
   }
-
-  .section__inner {
-    max-width: var(--container);
-    margin-inline: auto;
-    padding: var(--space-12) var(--gutter) 0;
+  .tile__mark {
+    color: var(--accent);
   }
 
-  /* Narrow screens: the command drops under the window name. */
-  @media (max-width: 640px) {
-    .bar__cmd {
-      flex-basis: 100%;
-      margin-left: 0;
-      font-size: var(--text-sm);
-    }
+  /* Block caret after the command: shown while it types and prints, then
+     removed (hard on/off, no fade). */
+  .tile__caret {
+    display: none;
+    width: 0.6em;
+    height: 1.05em;
+    margin-left: 0.15em;
+    vertical-align: text-bottom;
+    background-color: var(--fg);
+  }
+  :global(html.js-reveal) .tile.is-printing .tile__caret {
+    display: inline-block;
+  }
+
+  .tile__out {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
   }
 </style>
+
+<script>
+  // Scroll reveal, terminal style. When a tile (window 2+) scrolls in, its
+  // command types itself, then the output "prints": blocks pop in, in order,
+  // at full opacity (hard cuts, no fades). Rules:
+  //  - Content is visible in the HTML; it is hidden only by this script, so
+  //    no-JS visitors and crawlers see everything.
+  //  - Reduced motion: nothing is hidden or typed.
+  //  - Hiding uses opacity only, so layout and scroll length never change and
+  //    screen readers still reach the text.
+  //  - Never makes anyone wait: scrolling past, tabbing in, a nav jump or a
+  //    deep link finishes the tile instantly.
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const CMD_MS = 600; // command typing cap
+  const OUT_MS = 500; // output printing cap
+  const WRAP = /^(UL|OL|DL|DIV|SECTION|FIGURE|ARTICLE|ASTRO-ISLAND)$/;
+
+  type State = { tile: HTMLElement; blocks: HTMLElement[]; timers: number[]; started: boolean };
+  const pending = new Map<HTMLElement, State>();
+
+  // Printable blocks, in document order: descend through wrapper elements
+  // (lists, grids, island wrappers) so rows/cards/paragraphs print one by one.
+  // Very long lists (the heatmap's cells) print as one block.
+  function blocksOf(el: Element, depth = 0): HTMLElement[] {
+    const out: HTMLElement[] = [];
+    for (const kid of Array.from(el.children) as HTMLElement[]) {
+      if (depth < 3 && WRAP.test(kid.tagName) && kid.children.length && kid.children.length <= 12)
+        out.push(...blocksOf(kid, depth + 1));
+      else out.push(kid);
+    }
+    return out;
+  }
+
+  function hide(tile: HTMLElement) {
+    const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
+    if (cmd) {
+      cmd.dataset.full = cmd.textContent ?? '';
+      cmd.textContent = '';
+    }
+    const out = tile.querySelector('[data-out]');
+    const blocks = out ? blocksOf(out) : [];
+    blocks.forEach((b) => b.classList.add('rv'));
+    pending.set(tile, { tile, blocks, timers: [], started: false });
+  }
+
+  // Show everything now, cancelling any running animation.
+  function finish(tile: HTMLElement) {
+    const s = pending.get(tile);
+    if (!s) return;
+    s.timers.forEach((id) => clearTimeout(id));
+    const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
+    if (cmd && cmd.dataset.full !== undefined) cmd.textContent = cmd.dataset.full;
+    s.blocks.forEach((b) => b.classList.remove('rv'));
+    tile.classList.remove('is-printing');
+    pending.delete(tile);
+  }
+
+  function play(s: State) {
+    if (s.started) return;
+    s.started = true;
+    const { tile, blocks, timers } = s;
+    tile.classList.add('is-printing');
+    const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
+    const full = cmd?.dataset.full ?? '';
+    const speed = full ? Math.min(30, CMD_MS / full.length) : 0;
+    // 1. type the command, one character per tick
+    for (let i = 1; i <= full.length; i++)
+      timers.push(window.setTimeout(() => cmd && (cmd.textContent = full.slice(0, i)), i * speed));
+    // 2. print the output: at most ~20 steps, batching blocks on long tiles
+    const start = full.length * speed + 60;
+    const steps = Math.min(blocks.length, 20);
+    const per = Math.ceil(blocks.length / Math.max(steps, 1));
+    const gap = steps ? Math.min(30, OUT_MS / steps) : 0;
+    for (let k = 0; k < steps; k++)
+      timers.push(
+        window.setTimeout(() => {
+          blocks.slice(k * per, (k + 1) * per).forEach((b) => b.classList.remove('rv'));
+        }, start + k * gap),
+      );
+    // 3. drop the caret, done
+    timers.push(window.setTimeout(() => finish(tile), start + steps * gap + 250));
+  }
+
+  // Finish the tile holding `id`, plus every pending tile before it on the
+  // page (a jump scrolls past them; nobody should land on blank tiles).
+  function finishUpTo(id: string) {
+    const target = id && document.getElementById(id)?.closest<HTMLElement>('.tile');
+    if (!target) return;
+    for (const tile of [...pending.keys()]) {
+      const before = tile.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING;
+      if (tile === target || before) finish(tile);
+    }
+  }
+
+  if (!reduce) {
+    const vh = window.innerHeight;
+    document.querySelectorAll<HTMLElement>('.tile[data-reveal]').forEach((tile) => {
+      const r = tile.getBoundingClientRect();
+      // Already on screen (or above it) at load: leave it alone.
+      if (r.height && r.top < vh * 0.8) return;
+      hide(tile);
+    });
+    document.documentElement.classList.add('js-reveal');
+    finishUpTo(decodeURIComponent(location.hash.slice(1)));
+
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          const s = pending.get(e.target as HTMLElement);
+          if (!s) continue;
+          if (e.isIntersecting) play(s);
+          else if (s.started || e.boundingClientRect.bottom < 0) finish(s.tile); // scrolled past
+        }
+      },
+      // Fires when the tile's top crosses 80% down the viewport — independent
+      // of tile height, so tall tiles don't need extra scrolling.
+      { rootMargin: '0px 0px -20% 0px' },
+    );
+    pending.forEach((_, tile) => io.observe(tile));
+
+    // Keyboard: tabbing into a tile shows it at once.
+    document.addEventListener('focusin', (e) => {
+      const tile = (e.target as Element).closest?.<HTMLElement>('.tile');
+      if (tile) finish(tile);
+    });
+    // Nav jumps and in-page links: reveal the target before scrolling there.
+    document.addEventListener(
+      'click',
+      (e) => {
+        const a = (e.target as Element).closest?.<HTMLAnchorElement>('a[href^="#"]');
+        if (a) finishUpTo(decodeURIComponent(a.hash.slice(1)));
+      },
+      true,
+    );
+    window.addEventListener('hashchange', () =>
+      finishUpTo(decodeURIComponent(location.hash.slice(1))),
+    );
+  }
+</script>

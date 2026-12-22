@@ -24,7 +24,7 @@ const groups = skills.length
   : fallback.map((g) => ({ label: t(g.labelKey), items: [...g.items] }));
 ---
 
-<Section id="stack" title={t('section.skills.title')} cmd={t('section.skills.cmd')}>
+<Section id="stack" title={t('section.skills.title')} cmd={t('section.skills.cmd')} meta="cv">
   {/* A dense config-file listing (like the `cat skills.toml` the bar runs):
       one row per group, `[Group]` on the left, items inline on the right.
       Replaces the 30-pill tag cloud: same data, scannable in one pass. */}

@@ -1,33 +1,56 @@
-// tmux "windows" — the ordered section list for each program. One list feeds
-// both the status-bar nav (Nav.astro: "3:projects") and the numbered section
-// bars (Section.astro: [3] projects), so the two numbers can never disagree.
-// Reorder sections here AND in Home.astro (which renders them).
+// tmux-style windows and panes: the layout map for each program.
 //
-// `id` is the section's anchor; `key` is the i18n key for its short name.
-export const recruiterWindows = [
-  { id: 'hero', key: 'nav.whoami' },
-  { id: 'about', key: 'nav.about' },
-  { id: 'experience', key: 'nav.experience' },
-  { id: 'projects', key: 'nav.projects' },
-  { id: 'github', key: 'nav.github' },
-  { id: 'stack', key: 'nav.skills' },
-] as const;
+// A *window* is one slice of the page (one tab in the status-bar nav,
+// "2:experience"). Each window holds one or more *panes*, drawn as tiles
+// (Section.astro) whose title strip reads "2.1 experience". Nav links point
+// at a window's first pane. One list feeds the nav AND the tile strips, so the
+// numbers can never disagree. Reorder here AND in Home.astro (which renders).
+//
+// `id` = the pane's anchor; `key` = i18n key for its short name. Windows are
+// numbered from 1, like tmux with `base-index 1`.
+import type { UiKey } from '../i18n/utils';
 
-export const clientWindows = [
-  { id: 'c-hero', key: 'nav.c.pitch' },
-  { id: 'services', key: 'nav.c.services' },
-  { id: 'work', key: 'nav.c.work' },
-  { id: 'c-about', key: 'nav.c.about' },
-  { id: 'contact', key: 'nav.c.contact' },
-] as const;
+type Pane = { id: string; key: UiKey };
+type Win = { key: UiKey; panes: Pane[] };
 
-type Window = (typeof recruiterWindows)[number] | (typeof clientWindows)[number];
+export const recruiterWindows: Win[] = [
+  { key: 'nav.whoami', panes: [{ id: 'hero', key: 'nav.whoami' }, { id: 'about', key: 'nav.about' }] },
+  { key: 'nav.experience', panes: [{ id: 'experience', key: 'nav.experience' }] },
+  {
+    key: 'nav.projects',
+    panes: [
+      { id: 'projects', key: 'nav.projects' },
+      { id: 'github', key: 'nav.github' },
+      { id: 'gitlog', key: 'nav.gitlog' },
+    ],
+  },
+  { key: 'nav.skills', panes: [{ id: 'stack', key: 'nav.skills' }] },
+];
 
-// Index + name key for a section id (each id lives in exactly one program).
-export function windowOf(id: string): { n: number; key: Window['key'] } | undefined {
+export const clientWindows: Win[] = [
+  { key: 'nav.c.pitch', panes: [{ id: 'c-hero', key: 'nav.c.pitch' }] },
+  { key: 'nav.c.services', panes: [{ id: 'services', key: 'nav.c.services' }] },
+  { key: 'nav.c.work', panes: [{ id: 'work', key: 'nav.c.work' }] },
+  { key: 'nav.c.about', panes: [{ id: 'c-about', key: 'nav.c.about' }] },
+  { key: 'nav.c.contact', panes: [{ id: 'contact', key: 'nav.c.contact' }] },
+];
+
+// Nav tabs for a program: window number, label key, and the anchor of its
+// first pane.
+export function tabsOf(list: Win[]) {
+  return list.map((w, i) => ({ n: i + 1, key: w.key, href: `#${w.panes[0].id}` }));
+}
+
+// Where a pane sits: "2.1"-style label parts plus its name key and the window
+// it belongs to (each id lives in exactly one program).
+export function paneOf(
+  id: string,
+): { win: number; pane: number; key: UiKey } | undefined {
   for (const list of [recruiterWindows, clientWindows]) {
-    const n = list.findIndex((w) => w.id === id);
-    if (n !== -1) return { n, key: list[n].key };
+    for (const [wi, w] of list.entries()) {
+      const pi = w.panes.findIndex((p) => p.id === id);
+      if (pi !== -1) return { win: wi + 1, pane: pi + 1, key: w.panes[pi].key };
+    }
   }
   return undefined;
 }

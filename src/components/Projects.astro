@@ -12,6 +12,6 @@ const t = useTranslations(Astro.currentLocale);
 const data = await getGitHubData();
 ---
 
-<Section id="projects" title={t('section.projects.title')} cmd={t('section.projects.cmd')}>
+<Section id="projects" title={t('section.projects.title')} cmd={t('section.projects.cmd')} meta="gh">
   <ProjectsCarousel client:visible initial={data} locale={Astro.currentLocale} />
 </Section>

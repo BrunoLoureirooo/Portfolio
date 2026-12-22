@@ -5,6 +5,7 @@
 //
 // PLACEHOLDER copy — finalized in step 4 and moved into i18n (src/i18n/ui.ts).
 // Honesty rule (DESIGN §7): claims NO delivered-client results.
+import Section from '../Section.astro';
 import { useTranslations } from '../../i18n/utils';
 
 const t = useTranslations(Astro.currentLocale);
@@ -16,7 +17,7 @@ const [ihelpLead, ihelpEm = ''] = t('c.ihelp')
   .map((s) => s.trim());
 ---
 
-<section class="c-hero" id="c-hero" aria-label="Pitch">
+<Section id="c-hero" labelledBy="c-hero-title">
   <div class="c-hero__inner">
     <p class="c-hero__line">
       <span class="c-hero__user">bruno@portfolio</span><span class="c-hero__mark"
@@ -24,7 +25,7 @@ const [ihelpLead, ihelpEm = ''] = t('c.ihelp')
       > <span class="c-hero__cmd">./pitch.sh</span>
     </p>
 
-    <h1 class="c-hero__ihelp">
+    <h1 class="c-hero__ihelp" id="c-hero-title">
       {ihelpLead}{ihelpEm && <Fragment> — <span class="c-hero__em">{ihelpEm}</span></Fragment>}
     </h1>
 
@@ -39,15 +40,12 @@ const [ihelpLead, ihelpEm = ''] = t('c.ihelp')
       <a class="c-cta c-cta--ghost" href="#work">{t('c.cta.sample')}</a>
     </div>
   </div>
-</section>
+</Section>
 
 <style>
-  .c-hero {
-    padding: var(--space-16) clamp(18px, 4vw, 46px) var(--space-12);
-  }
+  /* Lives inside a tile (Section.astro), which supplies frame + padding. */
   .c-hero__inner {
-    max-width: var(--container);
-    margin-inline: auto;
+    padding-block: var(--space-6);
   }
   .c-hero__line {
     font-size: var(--text-base);

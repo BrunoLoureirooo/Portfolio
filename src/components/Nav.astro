@@ -12,7 +12,7 @@
 import LangToggle from './LangToggle.astro';
 import { cvPath } from '../lib/cv';
 import { useTranslations } from '../i18n/utils';
-import { recruiterWindows, clientWindows } from '../lib/windows';
+import { recruiterWindows, clientWindows, tabsOf } from '../lib/windows';
 
 // Picks /CV.pdf or /CV_PT.pdf based on the current route's locale.
 const cvHref = cvPath(Astro.currentLocale);
@@ -22,8 +22,8 @@ const t = useTranslations(Astro.currentLocale);
 
 // One tab per window; the index is its position in the list. Client tabs are
 // shown only on the client view (global.css gates each tablist by data-view).
-const tabs = recruiterWindows.map((w, n) => ({ n, href: `#${w.id}`, label: t(w.key) }));
-const clientTabs = clientWindows.map((w, n) => ({ n, href: `#${w.id}`, label: t(w.key) }));
+const tabs = tabsOf(recruiterWindows).map((w) => ({ ...w, label: t(w.key) }));
+const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }));
 ---
 
 <nav class="nav" aria-label="Primary">
