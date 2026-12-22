@@ -165,3 +165,16 @@
   height: 100%;
   background-color: var(--heat-3);
 }
+
+/* Narrow screens: the stats wrap into a 2×2 grid; drop the dividers so a
+   wrapped row doesn't start with a stray rule. */
+@media (max-width: 640px) {
+  .gh__stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .stat {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
