@@ -48,7 +48,6 @@
   min-width: 0;
   color: var(--green);
   font-size: var(--text-sm);
-  text-shadow: var(--glow-green);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
