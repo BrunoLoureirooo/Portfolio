@@ -47,3 +47,22 @@ visible by default.
 See [cv-content.md](cv-content.md) and [github-data.md](github-data.md).
 whoami values come from the CV (name, headline, latest role, OS) and GitHub
 (top languages); each falls back to its `src/i18n/ui.ts` string.
+
+## Implementation map
+
+| What | Where |
+|------|-------|
+| Tokens (scale, square radii, reverse video, name-only glow, 1360px) | `src/styles/tokens.css` |
+| Selection / scrollbar / caret theming, `.sr-only`, mobile tabs kept | `src/styles/global.css` |
+| Window list (numbers + names, one source for nav and bars) | `src/lib/windows.ts` |
+| Status-bar nav + in-view marker | `src/components/Nav.astro`, `LangToggle.astro` |
+| Numbered section bars | `src/components/Section.astro` |
+| Section order (proof first) | `src/components/Home.astro` |
+| Hero panes, block name, motion | `src/components/Hero.astro`, `src/lib/blockFont.ts` |
+| Live log pane | `src/components/HeroLog.tsx` |
+| Skills listing, experience scale, square cards, stats row | `Stack.astro`, `Experience.astro`, `ProjectsCarousel.css`, `Activity.css` |
+| Client services listing, demo preview state | `client/ClientServices.astro`, `client/SampleCard.astro` |
+| whoami / title / entry copy from the CV | `src/lib/identity.ts`, `src/lib/cvContent.ts` (headline), `BaseLayout.astro`, `EntryMoment.astro` |
+
+Every CV/GitHub-sourced string falls back to its `src/i18n/ui.ts` value when
+the CV can't be parsed or GitHub has no data.

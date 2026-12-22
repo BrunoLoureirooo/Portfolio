@@ -57,10 +57,10 @@ Content collections: `experience` and `extras` — adding an entry = drop a `.md
 - **Single font everywhere**: JetBrains Mono (400/500/700). No sans/mono split.
 - Green is the hero — `--green: #00ff00` (prompts, headings, key accents).
 - Amber is the ONE sparing accent — `--accent: #ffb000` (`:~$` marks, tags, CV button, section command prompts). No third hue.
-- Body text `--fg: #b9f3c0`; green glow (`--glow-green`) on bright-green headings/prompts only, never body.
+- Body text `--fg: #b9f3c0`; glow (`--glow-name`) on the hero name only — no other glows, no zero-offset halos (v3, see DESIGN.md).
 - GitHub heatmap uses GitHub's own green ramp (`--heat-0` … `--heat-4`).
 - Whole page = one terminal window (title bar + traffic dots + live clock, sticky nav).
-- Motion: live clock, typewriter hero tagline (~42ms/char), timer-tween nav scroll (NOT `scrollTo` alone), CRT atmosphere. All honored under `prefers-reduced-motion` (no type-on, static caret, no CRT animation).
+- Motion: live clock, hero entrance (typed `whoami`, panes attach, typewriter tagline ~42ms/char), timer-tween nav scroll (NOT `scrollTo` alone), CRT atmosphere. All honored under `prefers-reduced-motion` (no type-on, no attach, static caret, no CRT animation).
 - **CRT mode ON by default** — scanlines, vignette, drifting scan band, subtle flicker. Tasteful, not nausea. No fake boot sequence / "press any key".
 
 ## Agent / skill rules
