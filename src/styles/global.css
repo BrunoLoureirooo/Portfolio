@@ -135,10 +135,10 @@ section.entry {
   display: flex;
 }
 
-/* While selecting, hide the program and the nav (title bar + clock stay). */
+/* While selecting, hide the program (title bar + clock stay; Nav.astro hides
+   the nav itself). */
 [data-view='ask'] main,
-[data-view='ask'] .footer,
-[data-view='ask'] .nav {
+[data-view='ask'] .footer {
   display: none;
 }
 

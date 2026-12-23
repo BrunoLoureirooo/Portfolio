@@ -376,6 +376,13 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
       white-space: nowrap;
     }
   }
+
+  /* While the audience selector shows (data-view='ask'), hide the whole nav:
+     window bar and actions row. Lives here, not in global.css, so it outranks
+     the scoped .nav rules above (incl. display: contents at <=900px). */
+  :global([data-view='ask']) .nav {
+    display: none;
+  }
 </style>
 
 <script>
