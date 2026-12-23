@@ -28,11 +28,26 @@ const data = await getGitHubData();
   {/*
     Pre-hydration: open the heatmap on its most recent weeks (right edge) in the
     server HTML too, so the island's own snap on mount is not a visible jump.
+    On a first visit this section is display:none (audience picker) when this
+    runs, so scrollWidth is 0 and the snap is a no-op; snap again on
+    view:changed, once the program is shown. Stop snapping once the reader has
+    scrolled the heatmap themselves (the island owns it after hydration).
   */}
   <script is:inline>
     (function () {
       var el = document.currentScript.previousElementSibling.querySelector('.heatmap__scroll');
-      if (el) el.scrollLeft = el.scrollWidth;
+      if (!el) return;
+      var set = 0, moved = false;
+      function snap() {
+        if (moved) return;
+        el.scrollLeft = el.scrollWidth;
+        set = el.scrollLeft;
+      }
+      el.addEventListener('scroll', function () {
+        if (Math.abs(el.scrollLeft - set) > 1) moved = true;
+      }, { passive: true });
+      snap();
+      document.addEventListener('view:changed', snap);
     })();
   </script>
 </Section>
