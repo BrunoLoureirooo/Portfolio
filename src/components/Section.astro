@@ -17,6 +17,10 @@
 //   labelledBy — id of that heading (the hero's h1)
 //   cmd        — command shown on the prompt line, e.g. "cat about.md"
 //   meta       — optional right-hand border tag, e.g. "cv" (data source)
+//   filler     — pager filler for a tile that sits beside a taller one: the
+//                leftover height fills with dim `~` lines and an `(END)` mark
+//                (vim's empty buffer / less). CSS-only, decorative, aria-hidden,
+//                never grows the tile, absent when tiles stack.
 //
 // Scroll reveal (window 2 and later) and the window-1 print when a program
 // opens: see the <script> below.
@@ -29,9 +33,10 @@ interface Props {
   labelledBy?: string;
   cmd?: string;
   meta?: string;
+  filler?: boolean;
 }
 
-const { id, title, labelledBy, cmd, meta } = Astro.props;
+const { id, title, labelledBy, cmd, meta, filler } = Astro.props;
 const headingId = `${id}-heading`;
 const t = useTranslations(Astro.currentLocale);
 const p = paneOf(id);
@@ -43,7 +48,7 @@ const reveal = (p?.win ?? 1) > 1;
 ---
 
 <section
-  class="tile"
+  class:list={['tile', { 'tile--filler': filler }]}
   id={id}
   aria-labelledby={title ? headingId : labelledBy}
   data-win={p?.win}
@@ -66,6 +71,20 @@ const reveal = (p?.win ?? 1) > 1;
     <div class="tile__out" data-out>
       <slot />
     </div>
+    {
+      filler && (
+        <div class="tile__fill" aria-hidden="true">
+          <div class="tile__pager">
+            <div class="tile__tildes">
+              {Array.from({ length: 48 }, () => (
+                <span class="tile__tilde">~</span>
+              ))}
+            </div>
+            <span class="tile__end">(END)</span>
+          </div>
+        </div>
+      )
+    }
   </div>
 </section>
 {
@@ -194,6 +213,67 @@ const reveal = (p?.win ?? 1) > 1;
   .tile[data-pre] .tile__cmd ~ .tile__out {
     opacity: 0;
   }
+
+  /* Pager filler (terminal style): `~` lines down to an `(END)` bar. The
+     filler takes only the height left over (flex-basis 0, min-height 0) and
+     its content is absolutely positioned, so it can never make the tile
+     taller. The pager box is snapped down to whole lines (round(); where
+     unsupported it simply clips) so no half-cut `~` shows above (END). */
+  .tile--filler .tile__out {
+    flex: none;
+  }
+  .tile__fill {
+    position: relative;
+    flex: 1 1 0px;
+    min-height: 0;
+    overflow: hidden;
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    color: var(--dim);
+    user-select: none;
+    pointer-events: none;
+  }
+  .tile__pager {
+    position: absolute;
+    top: var(--space-4);
+    left: 0;
+    right: 0;
+    height: round(down, calc(100% - var(--space-4)), 1lh);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .tile__tildes {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .tile__tilde {
+    display: block;
+    height: 1lh;
+  }
+  /* Reverse video, like less. Only as wide as its text. */
+  .tile__end {
+    flex: none;
+    align-self: flex-start;
+    padding-inline: 0.5ch;
+    background-color: var(--rev-bg);
+    color: var(--rev-fg);
+    font-weight: var(--weight-bold);
+  }
+  /* Tiles stack: nothing sits beside them, so nothing to fill. */
+  @media (max-width: 900px) {
+    .tile__fill {
+      display: none;
+    }
+  }
+
+  /* Printing: the filler stays hidden with the tile's output and appears,
+     as one hard cut, with its first printed block. */
+  .tile[data-hold] .tile__fill,
+  .tile[data-pre] .tile__fill {
+    visibility: hidden;
+  }
 </style>
 
 <script>
@@ -260,6 +340,7 @@ const reveal = (p?.win ?? 1) > 1;
       (b) => !line || line.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
     );
     blocks.forEach((b) => b.classList.add('rv'));
+    tile.setAttribute('data-hold', ''); // pager filler (if any) waits with the output
     pending.set(tile, { tile, blocks, timers: [], started: false, output: false });
   }
 
@@ -287,6 +368,7 @@ const reveal = (p?.win ?? 1) > 1;
       cmd.parentElement!.style.minHeight = '';
     }
     show(s.blocks);
+    tile.removeAttribute('data-hold');
     tile.classList.remove('is-printing', 'is-typing');
     pending.delete(tile);
     output(s);
@@ -319,7 +401,10 @@ const reveal = (p?.win ?? 1) > 1;
     const steps = Math.min(blocks.length, 20);
     const per = Math.ceil(blocks.length / Math.max(steps, 1));
     const gap = steps ? Math.min(30, OUT_MS / steps) : 0;
-    at(start, () => output(s));
+    at(start, () => {
+      tile.removeAttribute('data-hold');
+      output(s);
+    });
     for (let k = 0; k < steps; k++) at(start + k * gap, () => show(blocks.slice(k * per, (k + 1) * per)));
     // 3. drop the caret, done
     at(start + steps * gap + 250, () => finish(tile));

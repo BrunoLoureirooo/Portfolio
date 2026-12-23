@@ -27,6 +27,6 @@ const data = await getGitHubData();
   <Activity client:visible initial={data} locale={Astro.currentLocale} />
 </Section>
 
-<Section id="gitlog" title={t('activity.panel.commits')} cmd={t('gitlog.cmd')} meta="gh">
+<Section id="gitlog" title={t('activity.panel.commits')} cmd={t('gitlog.cmd')} meta="gh" filler>
   <GitLog client:visible initial={data} locale={Astro.currentLocale} />
 </Section>

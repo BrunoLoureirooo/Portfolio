@@ -49,7 +49,7 @@ const links = [
   .map((l) => ({ ...l, shown: l.href.replace(/^https?:\/\/(www\.)?/, '') }));
 ---
 
-<Section id="about" labelledBy="about-heading" cmd={t('section.about.cmd')} meta="cv">
+<Section id="about" labelledBy="about-heading" cmd={t('section.about.cmd')} meta="cv" filler>
   <div class="md">
     <h2 class="md__h1" id="about-heading">
       <span class="md__mark" aria-hidden="true"># </span>{t('section.about.title')}
