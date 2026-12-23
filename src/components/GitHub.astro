@@ -37,16 +37,16 @@ const data = await getGitHubData();
     (function () {
       var el = document.currentScript.previousElementSibling.querySelector('.heatmap__scroll');
       if (!el) return;
-      var set = 0, moved = false;
+      var moved = false;
       function snap() {
         if (moved) return;
         el.scrollLeft = el.scrollWidth;
-        set = el.scrollLeft;
       }
       el.addEventListener('scroll', function () {
-        if (Math.abs(el.scrollLeft - set) > 1) moved = true;
+        moved = el.scrollWidth - el.clientWidth - el.scrollLeft >= 2;
       }, { passive: true });
       snap();
+      new ResizeObserver(snap).observe(el);
       document.addEventListener('view:changed', snap);
     })();
   </script>
