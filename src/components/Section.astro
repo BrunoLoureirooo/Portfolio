@@ -479,7 +479,9 @@ const reveal = (p?.win ?? 1) > 1;
       );
       for (const e of entries) {
         const s = pending.get(e.target as HTMLElement);
-        if (!s) continue;
+        // No box: its program is hidden (audience selector, the other
+        // program), not scrolled past. It is re-armed when its program opens.
+        if (!s || !e.boundingClientRect.height) continue;
         if (e.isIntersecting) at = Math.min(play(s, at), at + STAGGER_MS);
         else if (s.started || e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0))
           finish(s.tile); // scrolled past
@@ -497,36 +499,35 @@ const reveal = (p?.win ?? 1) > 1;
     io.observe(tile);
   }
 
-  // Window 1 prints each time its program opens (load, audience selector, nav
-  // switch). Only tiles with a typed command take part (the client pitch has
-  // none).
-  function opening(view: string | undefined) {
-    document
-      .querySelectorAll<HTMLElement>(`[data-view-content="${view}"] .tile[data-win="1"]`)
-      .forEach((tile) => {
-        if (!tile.querySelector('[data-cmd]')) return;
-        finish(tile); // a replay: settle the last run first
+  // Every time a program opens (load, audience selector, nav switch, again
+  // after the red dot), it starts over: any run still going is cancelled and
+  // every tile of it is hidden again, to print when it next scrolls into view.
+  // Only tiles with something to print take part (the client pitch has none).
+  function reset(view: string | undefined) {
+    [...pending.keys()].forEach(finish);
+    document.querySelectorAll<HTMLElement>(`[data-view-content="${view}"] .tile`).forEach((tile) => {
+      if (tile.hasAttribute('data-reveal') || (tile.dataset.win === '1' && tile.querySelector('[data-cmd]')))
         arm(tile);
-      });
+    });
   }
 
   if (!reduce) {
-    opening(document.documentElement.dataset.view);
+    // A reload starts at the top, with everything to print again — never on
+    // a restored scroll with the tiles above it already printed.
+    history.scrollRestoration = 'manual';
+    reset(document.documentElement.dataset.view);
     document.addEventListener('view:changed', (e) => {
       // The switch sends the page to the top, smoothly (scroll-behavior). Land
       // there now: mid-scroll, window 1 is above the screen and would count as
       // jumped past, so it would show at once instead of printing.
       window.scrollTo({ top: 0, behavior: 'instant' });
-      opening((e as CustomEvent).detail);
-    });
-    document.querySelectorAll<HTMLElement>('.tile[data-reveal]').forEach((tile) => {
-      const r = tile.getBoundingClientRect();
-      // Already above the screen at load (restored scroll): leave it alone.
-      if (r.height && r.bottom <= CHROME) return;
-      arm(tile);
+      reset((e as CustomEvent).detail);
     });
     document.documentElement.classList.add('js-reveal');
-    finishUpTo(decodeURIComponent(location.hash.slice(1)));
+    const hash = decodeURIComponent(location.hash.slice(1));
+    finishUpTo(hash);
+    // Manual restoration also skips the jump to #hash on a reload: do it here.
+    if (hash && !window.scrollY) document.getElementById(hash)?.scrollIntoView({ behavior: 'instant' });
 
     // A tall tile stays "intersecting" while you scroll through it, so the
     // observer alone can't tell you've moved on. Once a printing tile's top
