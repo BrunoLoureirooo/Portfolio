@@ -222,10 +222,16 @@ const reveal = (p?.win ?? 1) > 1;
   .tile--filler .tile__out {
     flex: none;
   }
+  /* The filler also owns the body's bottom padding: its floor is the padding
+     the tile would have had (so the tile is never taller or shorter for it),
+     and a short tile's leftover height adds to that, so a few lines fit. */
+  .tile--filler .tile__body {
+    padding-bottom: 0;
+  }
   .tile__fill {
     position: relative;
     flex: 1 1 0px;
-    min-height: 0;
+    min-height: var(--tile-pad);
     overflow: hidden;
     font-size: var(--text-sm);
     line-height: 1.5;
@@ -238,7 +244,7 @@ const reveal = (p?.win ?? 1) > 1;
     top: var(--space-4);
     left: 0;
     right: 0;
-    height: round(down, calc(100% - var(--space-4)), 1lh);
+    height: round(down, calc(100% - var(--space-4) - var(--space-3)), 1lh);
     display: flex;
     flex-direction: column;
     overflow: hidden;
@@ -265,6 +271,9 @@ const reveal = (p?.win ?? 1) > 1;
   @media (max-width: 900px) {
     .tile__fill {
       display: none;
+    }
+    .tile--filler .tile__body {
+      padding-bottom: var(--tile-pad);
     }
   }
 
