@@ -155,3 +155,7 @@ One canonical home: [src/config.ts](src/config.ts) (+ tokens for color).
 ## Content note
 
 All copy is realistic placeholder, swappable. GitHub data wires to the real API via the edge Function (mock fallback). Identity and contact come from the CV.
+
+## Note — About as markdown (round 4)
+
+The About tile is drawn as the `about.md` it cats. Syntax marks (`#`, `**`, `- `, `[`, `](`, `)`) are **amber (`--accent`)** and `aria-hidden`; prose stays `--fg`, bold terms `--fg` bold, link text `--green`, the shown URL `--muted`. Amber here is a format identifier, like editor highlighting, so it stays on the marks only. Bold terms come from i18n `about.keyterms` and only where the CV summary contains them. No `` `code` `` spans: the bio has no code-like term, and none is invented. Wrapped list items hang-indent.
