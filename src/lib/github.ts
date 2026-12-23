@@ -229,14 +229,18 @@ async function fetchProjects(token: string, username: string): Promise<Project[]
   const repos: any[] = await res.json();
 
   // Drop forks and archived repos — show only things actively owned/built.
-  const owned = repos.filter((r) => !r.fork && !r.archived);
+  // Also drop the profile-README repo (named exactly like the user): it's a
+  // profile page, not a project.
+  const owned = repos.filter(
+    (r) => !r.fork && !r.archived && r.name.toLowerCase() !== username.toLowerCase(),
+  );
 
-  // Cards: ALL owned repos, sorted by stars so the strongest land in the
-  // carousel's first-visible three; the rest are reachable by horizontal scroll.
-  // "active" if pushed within 60 days, else "stable".
+  // Cards: ALL owned repos, in the API's order (sort=pushed → most recently
+  // worked-on first), so current work leads the carousel. Stars were the old
+  // sort key, but at 0–1 stars each they ranked a finished uni project above
+  // the live homelab. "active" if pushed within 60 days, else "stable".
   const now = Date.now();
   const projects: Project[] = [...owned]
-    .sort((a, b) => b.stargazers_count - a.stargazers_count)
     .map((r) => ({
       name: r.name,
       status: now - new Date(r.pushed_at).getTime() < 60 * 864e5 ? 'active' : 'stable',
@@ -440,9 +444,15 @@ export async function fetchLiveData(
 
 /**
  * Build-time convenience wrapper around fetchLiveData using the module TOKEN.
- * Called from Projects.astro and GitHub.astro frontmatter for the server-
- * rendered first paint (and the islands' initial props).
+ * Called from Hero, Projects and GitHub frontmatter for the server-rendered
+ * first paint (and the islands' initial props).
+ *
+ * Memoised: the first call starts the fetch and every later call in the same
+ * build reuses that one promise, so three components (x two locales) cost one
+ * round of API requests instead of six, and all sections show the same data.
  */
-export async function getGitHubData(): Promise<GitHubData> {
-  return fetchLiveData(TOKEN, GITHUB_USERNAME);
+let cached: Promise<GitHubData> | undefined;
+export function getGitHubData(): Promise<GitHubData> {
+  cached ??= fetchLiveData(TOKEN, GITHUB_USERNAME);
+  return cached;
 }

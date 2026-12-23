@@ -17,15 +17,18 @@ export const languages = {
 export const ui = {
   en: {
     'nav.cv': '$ wget cv.pdf',
+    'nav.whoami': 'whoami',
     'nav.about': 'about',
     'nav.projects': 'projects',
     'nav.experience': 'experience',
     'nav.skills': 'skills',
     'nav.github': 'github',
+    'nav.gitlog': 'git log',
     // v2 switch pill — flips to the other program (label = the destination).
     'nav.switch.client': '→ client',
     'nav.switch.recruiter': '→ recruiter',
     // Client-view section tabs (shown only on the client program).
+    'nav.c.pitch': 'pitch',
     'nav.c.services': 'services',
     'nav.c.work': 'work',
     'nav.c.about': 'about',
@@ -35,12 +38,15 @@ export const ui = {
     // shell command shown as the visible heading (same in every locale).
     'section.about.title': 'About',
     'section.about.cmd': 'cat about.md',
+    // Terms the about.md bio sets in **bold**, '|'-separated. Only bolded where
+    // the CV summary actually contains them (first occurrence).
+    'about.keyterms': 'DevOps|full stack|infrastructure',
     'section.projects.title': 'Projects',
     'section.projects.cmd': 'ls -la ~/projects',
     'section.experience.title': 'Experience',
     'section.experience.cmd': 'git log --author=bruno --all',
     'section.skills.title': 'Skills',
-    'section.skills.cmd': 'cat ~/.config/skills.toml',
+    'section.skills.cmd': 'cat skills.yaml',
     'section.github.title': 'GitHub activity',
     'section.github.cmd': 'gh activity --live',
 
@@ -48,10 +54,16 @@ export const ui = {
     // last-login + whoami lines reuse the hero keys; these are selector-only.
     'entry.aria': 'Choose how to view this site',
     'entry.greeting': "Hi, I'm Bruno",
+    // Fallback for the whole line when the CV headline is missing. With a
+    // headline, EntryMoment renders `<headline>. ` + entry.choose instead.
     'entry.positioning': 'Software developer. Two ways in — pick the one that fits you:',
+    'entry.choose': 'Two ways in — pick the one that fits you:',
     'entry.cmd': './welcome.sh --select-audience',
     'entry.recruiter.label': '▸ recruiter',
+    // Fallback when the CV has no roles; otherwise lead + latest role + tail.
     'entry.recruiter.desc': 'the engineering — .NET, microservices, live GitHub, deep-dives',
+    'entry.recruiter.lead': 'the engineering — ',
+    'entry.recruiter.tail': ', live GitHub, deep-dives',
     'entry.recruiter.chip': '$ open ~/dev',
     'entry.client.label': '▸ client',
     'entry.client.desc': 'the outcomes — online bookings, deposits, fewer no-shows',
@@ -122,18 +134,15 @@ export const ui = {
     'c.book.stubNote': '# booking automation still being wired up — email me this slot and I’ll confirm it by hand.',
     'c.book.stubCta': '$ email me this slot →',
 
-    // Hero. Terminal-flavor lines (lastlogin/cmd) and the name stay constant;
-    // neofetch labels + technical values are program output (kept as-is); only
-    // the prose values translate. Tagline content fix is tracked separately.
-    'hero.lastlogin': 'Last login: Wed Jun 25 14:08:21 on ttys001',
+    // Hero. Labels are program output (kept as-is in every locale). The
+    // tagline / role / OS / langs VALUES below are only fallbacks: Hero.astro
+    // fills them from the CV and GitHub when those have data.
     'hero.cmd': 'whoami',
     'hero.tagline': 'Backend developer · .NET / JVM',
     'hero.nf.os': 'OS',
     'hero.nf.os.value': 'Arch Linux x86_64',
     'hero.nf.role': 'Role',
     'hero.nf.role.value': 'Software Developer',
-    'hero.nf.uptime': 'Uptime',
-    'hero.nf.uptime.value': '~3 years coding',
     'hero.nf.shell': 'Shell',
     'hero.nf.shell.value': 'zsh',
     'hero.nf.location': 'Location',
@@ -145,6 +154,10 @@ export const ui = {
     'hero.link.github': '~/github',
     'hero.link.email': '↳ email',
     'hero.link.resume': 'resume.pdf ↓',
+    // Git log tile beside Activity in window 3 (GitLog.tsx).
+    'gitlog.label': 'Recent commits on GitHub',
+    'gitlog.cmd': 'git log --all --oneline',
+    'gitlog.empty': '# no recent pushes',
 
     // Footer. `exit` and the link labels are terminal/proper-noun constants;
     // the closed-connection line and the sign-off translate.
@@ -180,7 +193,6 @@ export const ui = {
     'activity.heatmap.more': 'More',
     'activity.panel.commits': 'Recent commits',
     'activity.panel.langs': 'Top languages',
-    'activity.cmd.commits': '$ git log --oneline -6',
     'activity.cmd.langs': '$ gh api /langs',
 
     // Projects island.
@@ -197,16 +209,22 @@ export const ui = {
     'chrome.clock': 'Current time',
     'chrome.close': 'Back to audience selection',
     'lang.aria': 'Language',
+
+    // Experience: collapsed role rows preview a few skills from the bullets.
+    'experience.skills': 'Key skills',
   },
   pt: {
     'nav.cv': '$ wget cv.pdf',
+    'nav.whoami': 'whoami',
     'nav.about': 'sobre',
     'nav.projects': 'projetos',
     'nav.experience': 'experiência',
     'nav.skills': 'competências',
     'nav.github': 'github',
+    'nav.gitlog': 'git log',
     'nav.switch.client': '→ cliente',
     'nav.switch.recruiter': '→ recrutador',
+    'nav.c.pitch': 'pitch',
     'nav.c.services': 'serviços',
     'nav.c.work': 'trabalho',
     'nav.c.about': 'sobre',
@@ -214,21 +232,25 @@ export const ui = {
 
     'section.about.title': 'Sobre',
     'section.about.cmd': 'cat about.md',
+    'about.keyterms': 'DevOps|full stack|infraestrutura',
     'section.projects.title': 'Projetos',
     'section.projects.cmd': 'ls -la ~/projects',
     'section.experience.title': 'Experiência',
     'section.experience.cmd': 'git log --author=bruno --all',
     'section.skills.title': 'Competências',
-    'section.skills.cmd': 'cat ~/.config/skills.toml',
+    'section.skills.cmd': 'cat skills.yaml',
     'section.github.title': 'Atividade GitHub',
     'section.github.cmd': 'gh activity --live',
 
     'entry.aria': 'Escolhe como ver este site',
     'entry.greeting': 'Olá, sou o Bruno',
     'entry.positioning': 'Programador de software. Duas entradas — escolhe a que te encaixa:',
+    'entry.choose': 'Duas entradas — escolhe a que te encaixa:',
     'entry.cmd': './welcome.sh --select-audience',
     'entry.recruiter.label': '▸ recrutador',
     'entry.recruiter.desc': 'a engenharia — .NET, microserviços, GitHub ao vivo, deep-dives',
+    'entry.recruiter.lead': 'a engenharia — ',
+    'entry.recruiter.tail': ', GitHub ao vivo, deep-dives',
     'entry.recruiter.chip': '$ open ~/dev',
     'entry.client.label': '▸ cliente',
     'entry.client.desc': 'os resultados — marcações online, depósitos, menos faltas',
@@ -289,15 +311,12 @@ export const ui = {
     'c.book.stubNote': '# marcação automática ainda em construção — envia-me este horário por email e confirmo-o manualmente.',
     'c.book.stubCta': '$ enviar este horário por email →',
 
-    'hero.lastlogin': 'Last login: Wed Jun 25 14:08:21 on ttys001',
     'hero.cmd': 'whoami',
     'hero.tagline': 'Programador backend · .NET / JVM',
     'hero.nf.os': 'OS',
     'hero.nf.os.value': 'Arch Linux x86_64',
     'hero.nf.role': 'Role',
     'hero.nf.role.value': 'Programador de Software',
-    'hero.nf.uptime': 'Uptime',
-    'hero.nf.uptime.value': '~3 anos a programar',
     'hero.nf.shell': 'Shell',
     'hero.nf.shell.value': 'zsh',
     'hero.nf.location': 'Location',
@@ -309,6 +328,9 @@ export const ui = {
     'hero.link.github': '~/github',
     'hero.link.email': '↳ email',
     'hero.link.resume': 'resume.pdf ↓',
+    'gitlog.label': 'Commits recentes no GitHub',
+    'gitlog.cmd': 'git log --all --oneline',
+    'gitlog.empty': '# sem pushes recentes',
 
     'footer.exit': 'exit',
     'footer.closed': 'Ligação a brunoloureiro.dev terminada.',
@@ -339,7 +361,6 @@ export const ui = {
     'activity.heatmap.more': 'Mais',
     'activity.panel.commits': 'Commits recentes',
     'activity.panel.langs': 'Linguagens principais',
-    'activity.cmd.commits': '$ git log --oneline -6',
     'activity.cmd.langs': '$ gh api /langs',
 
     'projects.aria': 'Projetos — desliza horizontalmente para ver mais',
@@ -354,5 +375,7 @@ export const ui = {
     'chrome.clock': 'Hora atual',
     'chrome.close': 'Voltar à seleção de público',
     'lang.aria': 'Idioma',
+
+    'experience.skills': 'Competências-chave',
   },
 } as const;

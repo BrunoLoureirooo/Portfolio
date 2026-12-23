@@ -29,7 +29,6 @@
 }
 .projects::-webkit-scrollbar-thumb {
   background: var(--border);
-  border-radius: var(--radius-full);
 }
 
 .card {
@@ -43,28 +42,42 @@
   gap: var(--space-3);
   padding: var(--space-5);
   background-color: var(--panel);
-  border: 1px solid var(--border);
+  border: 1px solid var(--tile-line); /* same grey as the tile edge */
   border-radius: var(--radius-md);
-  /* Lift + glow on hover. transform/box-shadow only — no layout reflow. */
-  transition:
-    transform var(--duration-base) var(--ease-out-quart),
-    border-color var(--duration-base) var(--ease-out-quart),
-    box-shadow var(--duration-base) var(--ease-out-quart);
+  transition: border-color var(--duration-base) var(--ease-out-quart);
 }
-.card:hover {
-  transform: translateY(-2px);
+/* Hover: no lift, no glow — the border goes green and the title row flips
+   to reverse video, like selecting a pane. */
+.card:hover,
+.card:focus-within {
   border-color: var(--green);
-  box-shadow: var(--glow-green);
 }
 
+/* Title row runs edge to edge across the top of the card (negative margins
+   cancel the card padding) so it can invert as one bar. */
 .card__head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
+  margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-1);
+  padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--border);
+}
+.card:hover .card__head,
+.card:focus-within .card__head {
+  background-color: var(--rev-bg);
+  border-bottom-color: var(--rev-bg);
+}
+.card:hover .card__name,
+.card:hover .card__status,
+.card:focus-within .card__name,
+.card:focus-within .card__status {
+  color: var(--rev-fg);
 }
 .card__name {
   color: var(--green);
+  font-size: var(--text-lg);
   font-weight: var(--weight-bold);
 }
 
@@ -83,7 +96,7 @@
 }
 
 .card__desc {
-  color: var(--muted);
+  color: var(--fg);
   font-size: var(--text-sm);
   line-height: var(--leading-normal);
 }
@@ -100,7 +113,6 @@
   font-size: var(--text-xs);
   color: var(--accent);
   border: 1px solid var(--accent-ring);
-  border-radius: var(--radius-full);
   padding: 0 var(--space-2);
 }
 
@@ -123,4 +135,13 @@
 .card__stars {
   margin-left: auto;
   color: var(--dim);
+}
+
+/* Phones: a card takes most of the row (not a fixed 260px), so it is wider
+   and shorter at 390–430px, and the next card always peeks in — at 320px a
+   260px card filled the row and hid that there is more to scroll. */
+@media (max-width: 640px) {
+  .card {
+    flex-basis: 85%;
+  }
 }

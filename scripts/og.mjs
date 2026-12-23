@@ -13,15 +13,15 @@ const C = {
   page: '#060806',
   screen: '#0a0a0a',
   panel: '#0d110d',
-  border: '#1b291b',
-  green: '#00ff00',
-  fg: '#b9f3c0',
-  muted: '#5f8f68',
-  dim: '#3a6a45',
-  accent: '#ffb000',
-  red: '#ff5f56',
-  yellow: '#ffbd2e',
-  dotGreen: '#27c93f',
+  border: '#2e4a2e', // --tile-line: the window reads as a tile
+  green: '#00cc00',
+  fg: '#bfe8bf',
+  muted: '#5a965a',
+  dim: '#528c52',
+  accent: '#dcae5f',
+  red: '#c9706a',
+  yellow: '#c9a35f',
+  dotGreen: '#3fa03f',
 };
 
 const FONT = "'JetBrains Mono','DejaVu Sans Mono','Liberation Mono',monospace";
@@ -60,8 +60,9 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" v
   <!-- name -->
   <text x="128" y="312" font-family="${FONT}" font-size="80" font-weight="700" fill="${C.green}" filter="url(#glow)">Bruno Loureiro</text>
 
-  <!-- tagline -->
-  <text x="130" y="378" font-family="${FONT}" font-size="32" fill="${C.accent}">Backend developer · .NET / JVM</text>
+  <!-- tagline: the CV headline (public/CV.pdf), copied by hand — re-run
+       \`pnpm og\` when the CV headline changes. -->
+  <text x="130" y="378" font-family="${FONT}" font-size="30" fill="${C.accent}">Full stack developer who made the leap into DevOps</text>
 
   <!-- status + domain footer -->
   <circle cx="138" cy="468" r="7" fill="${C.dotGreen}"/>

@@ -1,7 +1,10 @@
 ---
-// Nav + CV bar — the second row of the sticky chrome, just beneath the
-// title bar. Left: a "download CV" action styled as a shell command
-// (a real <a download>). Right: section tabs as bordered pills.
+// Nav — a tmux status bar: the second row of the sticky chrome, just beneath
+// the title bar, in reverse video (green field, black text). Section tabs are
+// tmux "windows" (`3:projects`); the one in view is marked `*` and inverted.
+// Right side: audience switch, language toggle, and the amber CV download
+// (a real <a download>). Window numbers come from src/lib/windows.ts, the same
+// list that numbers the section bars.
 //
 // In-page tab clicks get a timer-based smooth-scroll tween (see <script>),
 // offset by the sticky chrome's height so targets don't hide under it.
@@ -9,6 +12,7 @@
 import LangToggle from './LangToggle.astro';
 import { cvPath } from '../lib/cv';
 import { useTranslations } from '../i18n/utils';
+import { recruiterWindows, clientWindows, tabsOf } from '../lib/windows';
 
 // Picks /CV.pdf or /CV_PT.pdf based on the current route's locale.
 const cvHref = cvPath(Astro.currentLocale);
@@ -16,38 +20,33 @@ const cvHref = cvPath(Astro.currentLocale);
 // Translation accessor for the current locale.
 const t = useTranslations(Astro.currentLocale);
 
-// Each tab pairs an i18n key with its in-page anchor (anchors aren't text).
-const tabs = [
-  { key: 'nav.about', href: '#about' },
-  { key: 'nav.projects', href: '#projects' },
-  { key: 'nav.experience', href: '#experience' },
-  { key: 'nav.skills', href: '#stack' },
-  { key: 'nav.github', href: '#github' },
-] as const;
+// "$ wget cv.pdf" → "$ wget " + "cv.pdf": the smallest phones show only the
+// file name (the verb stays for screen readers).
+const cvLabel = t('nav.cv');
+const cvVerb = cvLabel.slice(0, cvLabel.lastIndexOf(' ') + 1);
+const cvFile = cvLabel.slice(cvVerb.length);
 
-// Client-view tabs — point at the client program's anchors. Shown only on the
-// client view (global.css gates each tablist by data-view).
-const clientTabs = [
-  { key: 'nav.c.services', href: '#services' },
-  { key: 'nav.c.work', href: '#work' },
-  { key: 'nav.c.about', href: '#c-about' },
-  { key: 'nav.c.contact', href: '#contact' },
-] as const;
+// One tab per window; the index is its position in the list. Client tabs are
+// shown only on the client view (global.css gates each tablist by data-view).
+const tabs = tabsOf(recruiterWindows).map((w) => ({ ...w, label: t(w.key) }));
+const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }));
 ---
 
-<nav class="nav" aria-label="Primary">
-  <a class="nav__cv" href={cvHref} download>
-    <span class="nav__cv-cmd">{t('nav.cv')}</span>
-    <span class="nav__cv-arrow" aria-hidden="true">↓</span>
-  </a>
+<!-- Two parts: the window bar (the nav landmark: session, windows, title)
+     and the actions. Desktop lays them out as one status-bar row; below 900px
+     only the window bar stays pinned and the actions sit beneath it in the
+     page, so they scroll away (one set of controls either way). -->
+<div class="nav">
+  <nav class="nav__bar" aria-label="Primary">
+    <span class="nav__session" aria-hidden="true">[portfolio]</span>
 
-  <div class="nav__right">
     <ul class="nav__tabs nav__tabs--recruiter">
       {
         tabs.map((tab) => (
           <li>
             <a class="nav__tab" href={tab.href}>
-              {t(tab.key)}
+              <span class="nav__idx">{tab.n}:</span>
+              <span class="nav__name">{tab.label}</span>
             </a>
           </li>
         ))
@@ -59,13 +58,22 @@ const clientTabs = [
         clientTabs.map((tab) => (
           <li>
             <a class="nav__tab" href={tab.href}>
-              {t(tab.key)}
+              <span class="nav__idx">{tab.n}:</span>
+              <span class="nav__name">{tab.label}</span>
             </a>
           </li>
         ))
       }
     </ul>
 
+    <!-- Phones only: the windows shrink to bare numbers (Hyprland workspaces),
+         so the window in view is named here, like a bar's window-title module.
+         Decorative: each tab keeps its full name for screen readers. Filled by
+         the focus script below. -->
+    <span class="nav__title" aria-hidden="true"></span>
+  </nav>
+
+  <div class="nav__right">
     <!-- v2 audience switch — a dashed pill (distinct from the solid section
          tabs). Both render; global.css shows the one matching the active view.
          Clicking swaps the program via the delegated controller. -->
@@ -87,118 +95,294 @@ const clientTabs = [
     </button>
 
     <LangToggle />
+
+    <a class="nav__cv" href={cvHref} download>
+      <span class="nav__cv-cmd"
+        ><span class="nav__cv-verb">{cvVerb}</span>{cvFile}</span
+      >
+      <span class="nav__cv-arrow" aria-hidden="true">↓</span>
+    </a>
   </div>
-</nav>
+</div>
 
 <style>
+  /* ---- tmux status bar: the whole row is a reverse-video field ---- */
   .nav {
     display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-    padding: var(--space-2) var(--space-4);
-    background-color: var(--panel);
-    border-bottom: 1px solid var(--border);
-  }
-
-  /* CV download — the one amber call-to-action, framed like a command. */
-  .nav__cv {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--text-xs);
-    color: var(--accent);
-    text-decoration: none;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-sm);
-    padding: var(--space-1) var(--space-3);
-    background-color: var(--accent-dim);
-    transition:
-      background-color var(--duration-base) var(--ease-out-quart),
-      box-shadow var(--duration-base) var(--ease-out-quart);
-  }
-
-  .nav__cv:hover {
-    text-decoration: none;
-    background-color: var(--accent-ring);
-    color: var(--bg);
-  }
-
-  .nav__cv-arrow {
+    align-items: stretch;
+    gap: var(--space-4);
+    padding-inline: var(--space-2);
+    background-color: var(--rev-bg);
+    color: var(--rev-fg);
+    font-size: var(--text-sm);
     font-weight: var(--weight-bold);
+    line-height: 1;
+  }
+
+  /* The window bar takes the room the window list grows into, so on the
+     one-row bar it lays out exactly as if its items sat in .nav directly. */
+  .nav__bar {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-4);
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .nav__session {
+    align-self: center;
+    padding-inline: var(--space-2);
+  }
+
+  /* Window list. `display` is owned by global.css so a data-view rule can
+     swap the recruiter/client lists without a specificity fight. Scrolls
+     sideways when it doesn't fit (mobile) instead of disappearing. */
+  .nav__tabs {
+    list-style: none;
+    padding: 0;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .nav__tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* One window: black text on green. Hover and the in-view window invert
+     (green on black); the in-view one also gets tmux's `*` marker. */
+  .nav__tab {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    min-height: 2.25rem;
+    padding-inline: var(--space-3);
+    color: var(--rev-fg);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .nav__idx {
+    font-weight: var(--weight-regular);
+  }
+  .nav__tab:hover,
+  .nav__tab[aria-current='true'] {
+    background-color: var(--rev-fg);
+    color: var(--rev-bg);
+    text-decoration: none;
+  }
+  /* The marker's room is always reserved, so marking a window moves no tab. */
+  .nav__tab::after {
+    content: '*';
+    visibility: hidden;
+  }
+  .nav__tab[aria-current='true']::after {
+    visibility: visible;
+  }
+
+  /* Focus on the green field: a screen-black ring just outside the item,
+     visible whether the item itself is green or inverted. */
+  .nav :global(:focus-visible) {
+    outline: 2px solid var(--rev-fg);
+    outline-offset: -4px;
+  }
+  .nav__tab:focus-visible {
+    outline-color: var(--rev-bg);
+    background-color: var(--rev-fg);
+    color: var(--rev-bg);
+  }
+
+  /* The window-title module only exists on phones (see the media query). */
+  .nav__title {
+    display: none;
   }
 
   .nav__right {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-
-  .nav__tabs {
-    list-style: none;
-    padding: 0;
-    flex-wrap: wrap;
     gap: var(--space-2);
-    /* `display` is owned by global.css so a data-view rule can hide the
-       recruiter tabs on the client view without a specificity fight. */
+    margin-left: auto;
+    padding-block: var(--space-1);
+    /* LangToggle colours (it reads these): black ink on the green field. */
+    --lt-ink: var(--rev-fg);
+    --lt-field: var(--rev-bg);
   }
 
-  /* Bordered pills, muted at rest → amber text + border on hover/focus. */
-  .nav__tab {
-    display: inline-block;
-    font-size: var(--text-xs);
-    color: var(--muted);
-    text-decoration: none;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-full);
-    padding: var(--space-1) var(--space-3);
-    transition:
-      color var(--duration-base) var(--ease-out-quart),
-      border-color var(--duration-base) var(--ease-out-quart);
-  }
-
-  .nav__tab:hover,
-  .nav__tab:focus-visible {
-    color: var(--accent);
-    border-color: var(--accent);
-    text-decoration: none;
-  }
-
-  /* v2 switch pill — dashed border sets it apart from the solid section tabs.
-     `display` is owned by global.css (shown per active view). */
+  /* Audience switch: dashed outline in screen black, so it reads as a
+     different kind of control from the windows. `display` lives in global.css. */
   .nav__switch {
-    font-size: var(--text-xs);
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-full);
-    padding: var(--space-1) var(--space-3);
+    font: inherit;
+    color: var(--rev-fg);
     background: transparent;
-    font-family: inherit;
+    border: 1px dashed var(--rev-fg);
+    padding: var(--space-2) var(--space-3);
     cursor: pointer;
-    transition:
-      color var(--duration-base) var(--ease-out-quart),
-      border-color var(--duration-base) var(--ease-out-quart);
+    white-space: nowrap;
   }
-
-  /* → client = amber (the freelance world); → recruiter = green (the dev world). */
-  .nav__switch--to-client {
+  .nav__switch:hover {
+    background-color: var(--rev-fg);
+    color: var(--rev-bg);
+  }
+  /* → client previews the amber world: amber text once inverted. */
+  .nav__switch--to-client:hover {
     color: var(--accent);
   }
-  .nav__switch--to-client:hover,
-  .nav__switch--to-client:focus-visible {
-    border-color: var(--accent);
+
+  /* CV download — the one amber block on the bar: amber field, black text. */
+  .nav__cv {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    background-color: var(--rev-accent-bg);
+    color: var(--rev-fg);
+    text-decoration: none;
+    white-space: nowrap;
   }
-  .nav__switch--to-recruiter {
-    color: var(--green);
-  }
-  .nav__switch--to-recruiter:hover,
-  .nav__switch--to-recruiter:focus-visible {
-    border-color: var(--green);
+  .nav__cv:hover {
+    background-color: var(--rev-fg);
+    color: var(--accent);
+    text-decoration: none;
   }
 
-  /* Tablist visibility (per-view + mobile) is owned by global.css so the two
-     programs' tabs gate cleanly without a cross-stylesheet specificity tie. */
+  /* Single column (tablets and down): two rows. The window bar pins under the
+     title bar (BaseLayout unwraps .chrome here and sets --titlebar-h), so
+     every section stays one tap away; the actions row sits beneath it as the
+     top of the page and scrolls away with it. .nav itself unwraps so both
+     rows are children of the tall .window and the bar can stay stuck. */
+  @media (max-width: 900px) {
+    .nav {
+      display: contents;
+    }
+    .nav__bar {
+      position: sticky;
+      top: var(--titlebar-h);
+      z-index: var(--z-sticky);
+      gap: 0;
+      background-color: var(--rev-bg);
+    }
+    .nav__session {
+      display: none;
+    }
+    .nav__right {
+      justify-content: flex-end;
+      padding: var(--space-1) var(--space-2);
+      background-color: var(--panel);
+      color: var(--fg);
+      --lt-ink: var(--accent);
+      --lt-field: var(--bg);
+    }
+    /* The actions share the full row: each block grows, label centred. */
+    .nav__right {
+      align-items: stretch;
+    }
+    .nav__right > :global(*),
+    .nav__right :global(.langtoggle__opt) {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    /* On the dark actions row the switch reads in the page colours. */
+    .nav__switch {
+      color: var(--green);
+      border-color: var(--green);
+    }
+    .nav__switch--to-client {
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .nav__right :global(:focus-visible) {
+      outline-color: var(--accent);
+      outline-offset: 2px;
+    }
+  }
+
+  /* Phones: the names don't fit, so the windows become Hyprland workspaces:
+     bare numbers, each a 44px square, the one in view inverted with its `*`.
+     The bar names the window in view beside them (.nav__title). The full
+     "1:whoami" stays in each tab for screen readers. */
+  @media (max-width: 640px) {
+    .nav__tabs {
+      flex: none;
+    }
+    .nav__tab {
+      justify-content: center;
+      min-width: 2.75rem;
+      min-height: 2.75rem;
+      padding-inline: var(--space-2);
+    }
+    /* "1:" shows as "1": the colon is clipped, not removed, so it stays
+       in the accessible name (windows are single digits). */
+    .nav__idx {
+      width: 1ch;
+      overflow: hidden;
+    }
+    .nav__name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+    .nav__title {
+      display: block;
+      align-self: center;
+      flex: 1 1 0;
+      min-width: 0;
+      padding-inline: var(--space-3);
+      text-align: right; /* set apart from the numbers, so it names the window in view, not "4" */
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Actions row: 36px blocks whose tap area reaches the row's full 44px. */
+    .nav__right {
+      min-height: 2.75rem;
+      padding-block: var(--space-1);
+    }
+    .nav__switch,
+    .nav__cv,
+    .nav__right :global(.langtoggle__opt) {
+      position: relative;
+      min-height: 2.25rem;
+    }
+    .nav__switch,
+    .nav__cv {
+      padding-inline: var(--space-2);
+    }
+    .nav__right :global(.langtoggle__opt) {
+      min-height: calc(2.25rem - 2px); /* inside the toggle's 1px border */
+      padding-inline: 0.625rem;
+    }
+    .nav__switch::before,
+    .nav__cv::before,
+    .nav__right :global(.langtoggle__opt)::before {
+      content: '';
+      position: absolute;
+      inset: calc(-1 * var(--space-1)) 0;
+    }
+  }
+
+  /* The smallest phones: the CV block keeps just the file name. */
+  @media (max-width: 400px) {
+    .nav__cv-verb {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+    }
+  }
+
+  /* While the audience selector shows (data-view='ask'), hide the whole nav:
+     window bar and actions row. Lives here, not in global.css, so it outranks
+     the scoped .nav rules above (incl. display: contents at <=900px). */
+  :global([data-view='ask']) .nav {
+    display: none;
+  }
 </style>
 
 <script>
@@ -209,10 +393,38 @@ const clientTabs = [
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
+  // Height of what stays pinned: the whole chrome on the one-row bar; below
+  // 900px the chrome is unwrapped and only the title bar + window bar pin, so
+  // it ends at the bar's sticky top plus its height.
   function chromeOffset(): number {
     const chrome = document.querySelector('.chrome') as HTMLElement | null;
-    return chrome ? chrome.offsetHeight : 0;
+    const bar = document.querySelector('.nav__bar') as HTMLElement | null;
+    if (!chrome) return 0;
+    if (getComputedStyle(chrome).display !== 'contents' || !bar) return chrome.offsetHeight;
+    return (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight;
   }
+
+  // A tab jump scrolls tiles under a resting mouse, which fires pointerenter
+  // on whichever tile slides beneath it. That is not the reader pointing, so
+  // pointer focus is ignored from the click until the page has been still for
+  // a moment. (html's scroll-behavior: smooth makes the real scroll outlast
+  // the tween's own frames, so this watches the scroll itself.)
+  let jumping = false;
+  let settle = 0;
+  function jumpStarted() {
+    jumping = true;
+    clearTimeout(settle);
+    settle = window.setTimeout(() => (jumping = false), 1200); // in case no scroll comes
+  }
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!jumping) return;
+      clearTimeout(settle);
+      settle = window.setTimeout(() => (jumping = false), 200);
+    },
+    { passive: true },
+  );
 
   function tweenScroll(targetY: number, duration = 500) {
     const startY = window.scrollY;
@@ -242,8 +454,71 @@ const clientTabs = [
         window.scrollY -
         chromeOffset() -
         8; // small breathing gap below the chrome
+      jumpStarted();
       tweenScroll(Math.max(0, top));
+      // The clicked window takes focus at once; the observer confirms it as
+      // the scroll lands.
+      const tile = target.closest<HTMLElement>('.tile[data-win]');
+      if (tile) focusTile(tile);
       history.pushState(null, '', id);
     });
+  });
+
+  // Focus follows the reader, like a tiling WM. One observer watches every
+  // tile (Section.astro) against a thin band ~40% down the viewport:
+  //  - the tile in that band becomes the active tile (data-active: accent
+  //    border). Side-by-side tiles both touch the band, so the first in page
+  //    order wins: exactly one active tile at a time.
+  //  - its window (data-win, from windows.ts) gets tmux's `*` marker and
+  //    aria-current in the nav.
+  // Pointing at or tabbing into a tile focuses it too. Hidden programs
+  // (display:none) never intersect, so only the visible program lights up.
+  // Purely a state change, no animation.
+  let active: HTMLElement | null = null;
+
+  function focusTile(tile: HTMLElement) {
+    if (tile === active) return;
+    active?.removeAttribute('data-active');
+    tile.setAttribute('data-active', '');
+    active = tile;
+
+    // Window n of this tile's program = tab n of that program's list.
+    const program = tile.closest('[data-view-content]')?.getAttribute('data-view-content');
+    const tab = document.querySelectorAll<HTMLAnchorElement>(
+      `.nav__tabs--${program} .nav__tab`,
+    )[Number(tile.dataset.win) - 1];
+    if (!tab || tab.getAttribute('aria-current')) return;
+    document
+      .querySelectorAll('.nav__tab[aria-current]')
+      .forEach((a) => a.removeAttribute('aria-current'));
+    tab.setAttribute('aria-current', 'true');
+    // Phones show bare window numbers; the bar names the window in view.
+    const title = document.querySelector('.nav__title');
+    if (title) title.textContent = tab.querySelector('.nav__name')?.textContent ?? '';
+    // Keep the current window visible in the scrolling strip (mobile).
+    tab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  const tiles = document.querySelectorAll<HTMLElement>('.tile[data-win]');
+  const inBand = new Set<HTMLElement>();
+  const spy = new IntersectionObserver(
+    (entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) inBand.add(e.target as HTMLElement);
+        else inBand.delete(e.target as HTMLElement);
+      }
+      // First tile in page order among those in the band. Band over a gap or
+      // the footer: keep the last active tile.
+      const first = [...tiles].find((t) => inBand.has(t));
+      if (first) focusTile(first);
+    },
+    { rootMargin: '-40% 0px -55% 0px' },
+  );
+  tiles.forEach((tile) => {
+    spy.observe(tile);
+    tile.addEventListener('pointerenter', () => {
+      if (!jumping) focusTile(tile);
+    });
+    tile.addEventListener('focusin', () => focusTile(tile));
   });
 </script>

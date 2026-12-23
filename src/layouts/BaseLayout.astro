@@ -9,10 +9,12 @@
 import '../styles/tokens.css';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
+import LangToggle from '../components/LangToggle.astro';
 import EntryMoment from '../components/EntryMoment.astro';
 import SEO from '../components/SEO.astro';
 import Analytics from '../components/Analytics.astro';
 import { useTranslations } from '../i18n/utils';
+import { getIdentity } from '../lib/identity';
 import { startView } from '../config';
 
 interface Props {
@@ -25,9 +27,15 @@ interface Props {
 const lang = Astro.currentLocale ?? 'en';
 const t = useTranslations(lang);
 
-// title/description default to the locale's dictionary values; a page can still
-// override per-page by passing the prop.
-const { title = t('meta.title'), description = t('meta.description') } = Astro.props;
+// title/description come from the CV (name + headline line) so the browser tab
+// and search snippet say what the CV says. Each part falls back to the locale's
+// dictionary value if the CV can't be parsed; a page can still override via props.
+const id = await getIdentity(lang);
+const cvTitle = id.name && id.headline ? `${id.name} — ${id.headline}` : '';
+const {
+  title = cvTitle || t('meta.title'),
+  description = id.headline || t('meta.description'),
+} = Astro.props;
 
 // Split the window title around its path token so the controller can swap just
 // that segment per program (~ / ~/dev / ~/studio). Default ~/dev = recruiter,
@@ -81,7 +89,8 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
   </head>
   <body>
     <div class="window">
-      <!-- Sticky chrome: title bar + nav pin to the viewport as one block. -->
+      <!-- Sticky chrome: title bar + nav pin to the viewport as one block
+           (below 900px only the title bar and window bar pin; see CSS). -->
       <div class="chrome">
         <header class="titlebar">
           <div class="titlebar__dots">
@@ -96,6 +105,10 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
           </div>
           <p class="titlebar__title">{titlePre}<span id="tb-path">~/dev</span>{titlePost}</p>
           <div class="titlebar__meta">
+            <!-- The nav (and its EN/PT toggle) is hidden on the audience
+                 selector, so the selector gets its own copy here, like a
+                 bar's keyboard-layout module beside the clock. -->
+            <div class="titlebar__lang"><LangToggle /></div>
             <span class="titlebar__enc">UTF-8</span>
             <time class="titlebar__clock" id="clock" aria-label={t('chrome.clock')}
               >--:--:--</time
@@ -217,12 +230,14 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
      carries its own rounded top corners to match the frame. */
   .window {
     position: relative;
-    max-width: var(--container);
-    margin: var(--space-8) auto var(--space-16);
+    /* Wide window (1360px cap) with a small, fluid page margin around it, so
+       desktop isn't a narrow column in a sea of background. */
+    width: min(var(--container), 100% - 2 * clamp(0px, 2.5vw, 40px));
+    margin: var(--space-6) auto var(--space-16);
     background-color: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-window);
-    box-shadow: var(--glow-window);
+    box-shadow: var(--shadow-window);
   }
 
   /* Sticky chrome block — title bar + nav pin to the viewport together. */
@@ -317,6 +332,7 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
   }
 
   .titlebar__meta {
+    grid-column: 3; /* stays right when the title column drops on phones */
     justify-self: end;
     display: flex;
     align-items: center;
@@ -325,10 +341,45 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
     color: var(--muted);
   }
 
+  /* Language toggle: shown only on the audience selector (the nav, which
+     holds the other copy, is hidden there). A zero-height box so the toggle
+     never changes the bar's height; it overflows its line, centred. */
+  .titlebar__lang {
+    display: none;
+    height: 0;
+    align-items: center;
+  }
+  :global([data-view='ask']) .titlebar__lang {
+    display: flex;
+  }
+  .titlebar__lang :global(.langtoggle__opt) {
+    padding: 0.125rem var(--space-2);
+    line-height: 1.25;
+  }
+
   /* Tabular numbers so the ticking seconds don't shift width. */
   .titlebar__clock {
     color: var(--green);
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Single column: the chrome stops pinning as one block, so the nav's
+     actions row (beneath the window bar) can scroll away with the page. The
+     title bar pins on its own at a fixed height, and the window bar pins
+     right under it at --titlebar-h (Nav.astro). */
+  @media (max-width: 900px) {
+    .window {
+      --titlebar-h: 2.8125rem; /* 45px: the bar's natural height here */
+    }
+    .chrome {
+      display: contents;
+    }
+    .titlebar {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-sticky);
+      height: var(--titlebar-h);
+    }
   }
 
   /* The centered title is the first thing to drop on narrow screens —
@@ -336,6 +387,38 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
   @media (max-width: 640px) {
     .titlebar__title {
       display: none;
+    }
+  }
+
+  /* Phones: the terminal goes full screen, like a terminal app — no page
+     margin or rounded frame eating width and height on a vertical screen,
+     and a slimmer title bar so the sticky chrome stays short. */
+  @media (max-width: 640px) {
+    .window {
+      --titlebar-h: 2.3125rem; /* 37px with the slimmer padding */
+      width: 100%;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+    .titlebar {
+      padding-block: var(--space-2);
+      border-radius: 0;
+    }
+    /* The toggle takes the encoding label's place; each cell is 44px wide
+       and its tap area reaches 44px tall past the slim bar. */
+    :global([data-view='ask']) .titlebar__enc {
+      display: none;
+    }
+    .titlebar__lang :global(.langtoggle__opt) {
+      position: relative;
+      justify-content: center;
+      min-width: 2.75rem;
+    }
+    .titlebar__lang :global(.langtoggle__opt)::before {
+      content: '';
+      position: absolute;
+      inset: -0.8125rem 0;
     }
   }
 
@@ -384,7 +467,7 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
     background: linear-gradient(
       to bottom,
       transparent,
-      rgba(0, 255, 0, 0.035),
+      rgba(0, 204, 0, 0.035),
       transparent
     );
     animation: crt-scan 7s linear infinite;

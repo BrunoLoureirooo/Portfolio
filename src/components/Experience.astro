@@ -1,7 +1,7 @@
 ---
 // Experience — `git log` as a vertical timeline, newest-first. PRIMARY source
 // is the CV (getCvContent, locale-aware); if parsing yields nothing it falls
-// back to the `experience` content collection. The newest node glows.
+// back to the `experience` content collection. The newest node is bright green.
 import Section from './Section.astro';
 import { getCollection } from 'astro:content';
 import { getCvContent } from '../lib/cvContent';
@@ -16,7 +16,27 @@ type Entry = {
   company: string;
   bullets: string[];
   stack: string[];
+  chips: string[]; // 4–6 skills previewed on the collapsed row
 };
+
+// Chips prefer the CV's short bold terms (skills like "xUnit", "EKS"); long
+// bold phrases ("JWT claims-based authentication") and then the inferred stack
+// only top up a role with fewer than 4. Case-insensitive de-dupe, max 6.
+const SHORT = 20;
+function chipsOf(highlights: string[], stack: string[]): string[] {
+  const short = highlights.filter((h) => h.trim().length <= SHORT);
+  const long = highlights.filter((h) => h.trim().length > SHORT);
+  const pool = short.length < 4 ? [...short, ...long] : short;
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const term of [...pool, ...(pool.length < 4 ? stack : [])]) {
+    const key = term.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(term.trim());
+  }
+  return out.slice(0, 6);
+}
 
 const yearOf = (mmYYYY: string) => mmYYYY.split('/')[1] ?? mmYYYY;
 
@@ -32,6 +52,7 @@ if (cv.experience.length) {
     company: r.company,
     bullets: r.bullets,
     stack: r.stack,
+    chips: chipsOf(r.highlights, r.stack),
   }));
 } else {
   const coll = (await getCollection('experience')).sort(
@@ -43,11 +64,12 @@ if (cv.experience.length) {
     company: e.data.company,
     bullets: [e.data.description],
     stack: e.data.stack,
+    chips: chipsOf([], e.data.stack),
   }));
 }
 ---
 
-<Section id="experience" title={t('section.experience.title')} cmd={t('section.experience.cmd')}>
+<Section id="experience" title={t('section.experience.title')} cmd={t('section.experience.cmd')} meta="cv">
   <ol class="timeline">
     {
       entries.map((entry, idx) => (
@@ -56,18 +78,40 @@ if (cv.experience.length) {
             class:list={['entry__node', { 'entry__node--head': idx === 0 }]}
             aria-hidden="true"
           />
-          <p class="entry__period">{entry.period}</p>
-          <h3 class="entry__role">
-            {entry.title} @ {entry.company}
-          </h3>
-          <ul class="entry__bullets">
-            {entry.bullets.map((b) => (
-              <li>{b}</li>
-            ))}
-          </ul>
-          {entry.stack.length > 0 && (
-            <p class="entry__stack">{entry.stack.join(' · ')}</p>
-          )}
+          {/* Native disclosure, collapsed by default (no `open`): works with
+              no JS, Enter/Space toggle it, screen readers announce the state. */}
+          <details class="role">
+            <summary class="role__summary">
+              <span class="role__marker" aria-hidden="true" />
+              <span class="role__head">
+                <span class="entry__period">{entry.period}</span>
+                <h3 class="entry__role">
+                  {entry.title} @ {entry.company}
+                </h3>
+                {entry.chips.length > 0 && (
+                  <span class="role__chips">
+                    <span class="sr-only">{t('experience.skills')}: </span>
+                    {entry.chips.map((c, i) => (
+                      <span class="chip" title={c}>
+                        {c}
+                        {i < entry.chips.length - 1 && <span class="sr-only">, </span>}
+                      </span>
+                    ))}
+                  </span>
+                )}
+              </span>
+            </summary>
+            <div class="role__body">
+              <ul class="entry__bullets">
+                {entry.bullets.map((b) => (
+                  <li>{b}</li>
+                ))}
+              </ul>
+              {entry.stack.length > 0 && (
+                <p class="entry__stack">{entry.stack.join(' · ')}</p>
+              )}
+            </div>
+          </details>
         </li>
       ))
     }
@@ -100,28 +144,27 @@ if (cv.experience.length) {
     top: 0.3em;
     width: 9px;
     height: 9px;
-    border-radius: var(--radius-full);
-    background-color: var(--dim);
+    background-color: var(--dim); /* square cell, like a terminal block */
     /* Punch the node out of the background so the line doesn't show through. */
     box-shadow: 0 0 0 3px var(--bg);
   }
   .entry__node--head {
     background-color: var(--green);
-    box-shadow:
-      0 0 0 3px var(--bg),
-      var(--glow-green);
   }
 
   .entry__period {
+    display: block;
     color: var(--accent);
     font-size: var(--text-xs);
     margin-bottom: var(--space-1);
   }
+  /* Role title is the clear third level (after hero name and section bar). */
   .entry__role {
     color: var(--green);
     font-weight: var(--weight-bold);
-    font-size: var(--text-lg);
-    margin-bottom: var(--space-2);
+    font-size: var(--text-xl);
+    line-height: var(--leading-snug);
+    margin-bottom: var(--space-3);
   }
   .entry__bullets {
     list-style: none;
@@ -135,7 +178,7 @@ if (cv.experience.length) {
     position: relative;
     padding-left: var(--space-4);
     color: var(--fg);
-    font-size: var(--text-sm);
+    font-size: var(--text-base);
     line-height: var(--leading-normal);
   }
   /* Terminal-style bullet marker in amber. */
@@ -146,7 +189,83 @@ if (cv.experience.length) {
     color: var(--accent);
   }
   .entry__stack {
-    color: var(--dim);
+    color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  /* --- Collapsible role row --- */
+  /* Drop the browser triangle; the [+]/[-] marker replaces it. */
+  .role__summary {
+    display: flex;
+    gap: var(--space-3);
+    align-items: baseline;
+    list-style: none;
+    cursor: pointer;
+  }
+  .role__summary::-webkit-details-marker {
+    display: none;
+  }
+  /* Square ring, offset clear of the text (radius tokens are 0). */
+  .role__summary:focus-visible {
+    outline-offset: 4px;
+  }
+  .role__marker {
+    flex: none;
+    color: var(--accent);
+    font-size: var(--text-sm);
+  }
+  .role__marker::before {
+    content: '[+]';
+  }
+  .role[open] > .role__summary .role__marker::before {
+    content: '[-]';
+  }
+  .role__head {
+    min-width: 0; /* lets long chips wrap inside the row instead of widening it */
+  }
+  .role__summary:hover .entry__role {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Skill chips: square, hairline-bordered, no fill or glow. A rare long
+     term wraps inside its chip instead of being cut off. */
+  .role__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  .chip {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    padding: 0.1em 0.6em;
+    border: 1px solid var(--tile-line);
+    color: var(--muted);
     font-size: var(--text-xs);
+    line-height: var(--leading-snug);
+  }
+
+  .role__body {
+    padding-top: var(--space-4);
+  }
+
+  /* Phones: tighter indent and marker gap, a step smaller title, so the role
+     title gets most of the row instead of breaking over four lines. */
+  @media (max-width: 600px) {
+    .entry {
+      padding-left: var(--space-4);
+    }
+    .role__summary {
+      gap: var(--space-2);
+    }
+    .entry__role {
+      font-size: var(--text-lg);
+    }
+  }
+
+  /* Reveal safety: a role someone opened or focused is always visible, even
+     if its row is still waiting to print (beats html.js-reveal .rv). */
+  :global(html.js-reveal) .entry.rv:has(> .role[open]),
+  :global(html.js-reveal) .entry.rv:focus-within {
+    opacity: 1 !important;
   }
 </style>

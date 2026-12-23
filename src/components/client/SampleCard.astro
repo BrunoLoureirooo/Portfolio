@@ -16,12 +16,16 @@ const { data } = entry;
 const t = useTranslations(Astro.currentLocale);
 const locale = Astro.currentLocale === 'pt' ? 'pt' : 'en';
 const hasMedia = data.media.length > 0;
+// Host shown in the preview's title row ("outcasttattoo.lpdigital.workers.dev").
+const demoHost = data.demoUrl ? new URL(data.demoUrl).host : '';
 // Markdown body → the closing founder-pricing / "studio work is new" note.
 const { Content } = await render(entry);
 ---
 
 <article class="sample">
   <div class="sample__media">
+    {/* Title row, like a pane/browser title: where the preview comes from. */}
+    {demoHost && <p class="sample__media-bar" aria-hidden="true">~ {demoHost}</p>}
     {
       hasMedia ? (
         <img src={data.media[0]} alt={data.title[locale]} loading="lazy" />
@@ -32,7 +36,12 @@ const { Content } = await render(entry);
           data-demo-title={data.title[locale]}
           title={t('c.work.demo')}
         >
-          <span class="sample__media-empty" aria-hidden="true">▮ preview</span>
+          {/* Shown until (or if) the scaled iframe paints over it: a calm,
+              clickable "open the demo" state instead of a dead empty box. */}
+          <span class="sample__media-empty" aria-hidden="true">
+            <span class="sample__media-cmd">$ curl {demoHost}</span>
+            <span class="sample__media-cta">{t('c.work.demo')}</span>
+          </span>
           <iframe
             src={data.demoUrl}
             title={data.title[locale]}
@@ -118,29 +127,39 @@ const { Content } = await render(entry);
     grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
     gap: var(--space-6);
     padding: var(--space-5);
+    /* A filled panel, no border: the tile already frames it. */
     background-color: var(--panel);
-    border: 1px solid var(--border);
     border-radius: var(--radius-md);
   }
 
   .sample__media {
-    display: grid;
-    place-items: center;
-    min-height: 200px;
+    display: flex;
+    flex-direction: column;
+    min-height: 260px;
     overflow: hidden;
     background-color: var(--bg);
-    border: 1px dashed var(--border);
-    border-radius: var(--radius-sm);
+    border: 1px dashed var(--tile-line);
   }
   .sample__media:has(.sample__media-live) {
     border-style: solid;
-    transition:
-      box-shadow var(--duration-base) var(--ease-out-quart),
-      border-color var(--duration-base) var(--ease-out-quart);
+    transition: border-color var(--duration-base) var(--ease-out-quart);
   }
+  /* Hover: green border and the title row flips to reverse video. */
   .sample__media:has(.sample__media-live:hover) {
     border-color: var(--green);
-    box-shadow: var(--glow-green);
+  }
+  .sample__media:has(.sample__media-live:hover) .sample__media-bar {
+    background-color: var(--rev-bg);
+    color: var(--rev-fg);
+  }
+  .sample__media-bar {
+    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-xs);
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .sample__media img {
     width: 100%;
@@ -148,7 +167,22 @@ const { Content } = await render(entry);
     object-fit: cover;
   }
   .sample__media-empty {
+    display: grid;
+    gap: var(--space-2);
+    justify-items: center;
+    margin: auto;
+    max-width: 100%;
+    padding-inline: var(--space-3);
     color: var(--muted);
+    font-size: var(--text-sm);
+  }
+  /* Long demo hosts wrap on narrow screens instead of running off the box. */
+  .sample__media-cmd {
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  .sample__media-cta {
+    color: var(--green);
   }
 
   /* Live preview — the demo site rendered at 4× the cell size, scaled to
@@ -156,9 +190,9 @@ const { Content } = await render(entry);
      on the iframe → clicks land on the wrapper, which opens the DemoModal. */
   .sample__media-live {
     position: relative;
+    flex: 1;
     width: 100%;
-    height: 100%;
-    min-height: 200px;
+    min-height: 230px;
     display: grid;
     place-items: center;
     cursor: pointer;
@@ -206,7 +240,7 @@ const { Content } = await render(entry);
     line-height: var(--leading-normal);
   }
 
-  /* Demo facts — big glowing green numbers, dim label beneath. */
+  /* Demo facts — big green numbers, dim label beneath. */
   .sample__facts {
     list-style: none;
     padding: 0;
@@ -223,7 +257,6 @@ const { Content } = await render(entry);
     color: var(--green);
     font-size: var(--text-2xl);
     font-weight: var(--weight-bold);
-    text-shadow: var(--glow-green);
     font-variant-numeric: tabular-nums;
   }
   .sample__fact-label {
@@ -274,13 +307,14 @@ const { Content } = await render(entry);
     font-size: var(--text-sm);
     cursor: pointer;
     transition:
-      box-shadow var(--duration-base) var(--ease-out-quart),
-      border-color var(--duration-base) var(--ease-out-quart);
+      color var(--duration-base) var(--ease-out-quart),
+      background-color var(--duration-base) var(--ease-out-quart);
   }
   .sample__live:hover,
   .sample__live:focus-visible {
-    border-color: var(--green);
-    box-shadow: var(--glow-green);
+    color: var(--rev-fg);
+    background-color: var(--rev-bg);
+    border-color: var(--rev-bg);
   }
   .sample__repo {
     color: var(--muted);

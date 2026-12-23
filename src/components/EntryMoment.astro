@@ -7,13 +7,24 @@
 // controller (BaseLayout) catches the click, persists tp_view, and swaps the
 // program. Card tints telegraph the two worlds: recruiter green, client amber.
 import { useTranslations } from '../i18n/utils';
+import { getIdentity, lastLoginLine } from '../lib/identity';
 
 const t = useTranslations(Astro.currentLocale);
+
+// Positioning + recruiter blurb are built from the CV (headline, latest role)
+// so they track the CV; the full dictionary strings are the fallback.
+const id = await getIdentity(Astro.currentLocale);
+const positioning = id.headline
+  ? `${id.headline}. ${t('entry.choose')}`
+  : t('entry.positioning');
+const recruiterDesc = id.role
+  ? `${t('entry.recruiter.lead')}${id.role}${t('entry.recruiter.tail')}`
+  : t('entry.recruiter.desc');
 ---
 
 <section class="entry" aria-label={t('entry.aria')}>
   <div class="entry__inner">
-    <p class="entry__lastlogin">{t('hero.lastlogin')}</p>
+    <p class="entry__lastlogin">{lastLoginLine()}</p>
 
     <p class="entry__line">
       <span class="entry__user">bruno@portfolio</span><span class="entry__mark"
@@ -22,7 +33,7 @@ const t = useTranslations(Astro.currentLocale);
     </p>
 
     <h1 class="entry__greeting">{t('entry.greeting')}</h1>
-    <p class="entry__positioning">{t('entry.positioning')}</p>
+    <p class="entry__positioning">{positioning}</p>
 
     <p class="entry__line">
       <span class="entry__user">bruno@portfolio</span><span class="entry__mark"
@@ -39,7 +50,7 @@ const t = useTranslations(Astro.currentLocale);
         data-set-view="recruiter"
       >
         <span class="entry-card__label">{t('entry.recruiter.label')}</span>
-        <span class="entry-card__desc">{t('entry.recruiter.desc')}</span>
+        <span class="entry-card__desc">{recruiterDesc}</span>
         <span class="entry-card__chip">{t('entry.recruiter.chip')}</span>
       </button>
 
@@ -100,7 +111,6 @@ const t = useTranslations(Astro.currentLocale);
     letter-spacing: 1px;
     text-wrap: balance;
     color: var(--green);
-    text-shadow: var(--glow-green);
   }
 
   .entry__positioning {
@@ -177,7 +187,6 @@ const t = useTranslations(Astro.currentLocale);
   .entry-card--recruiter:hover,
   .entry-card--recruiter:focus-visible {
     border-color: var(--green);
-    box-shadow: var(--glow-green);
   }
 
   /* Client = amber-leaning. */
@@ -192,7 +201,6 @@ const t = useTranslations(Astro.currentLocale);
   .entry-card--client:hover,
   .entry-card--client:focus-visible {
     border-color: var(--accent);
-    box-shadow: 0 0 8px var(--accent-ring);
   }
 
   /* Block caret on the welcome.sh prompt — green, hard blink (terminal idiom). */

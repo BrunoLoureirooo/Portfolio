@@ -1,0 +1,54 @@
+/* GitLog island styles. Plain CSS (not Astro-scoped) because the hydrated DOM
+   isn't processed by Astro's scoper. One commit = two lines: hash, repo and
+   time on top, the message underneath, like `git log` with a short format. */
+
+.gitlog {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+}
+
+.gitlog__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+.gitlog__hash {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+/* Long repo names truncate instead of pushing the time off the row. */
+.gitlog__repo {
+  color: var(--green);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gitlog__meta {
+  color: var(--dim);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.gitlog__msg {
+  grid-column: 1 / -1;
+  color: var(--fg);
+}
+/* No recent commits: a dim comment line in place of the list. */
+.gitlog__empty {
+  color: var(--dim);
+  font-size: var(--text-sm);
+}
+
+/* Phones: the latest four commits, tighter. The log is a sample of recent
+   work beside the activity panel, and six two-line rows ran most of a
+   screen tall on a vertical phone. */
+@media (max-width: 640px) {
+  .gitlog {
+    gap: var(--space-3);
+  }
+  .gitlog__row:nth-child(n + 5) {
+    display: none;
+  }
+}

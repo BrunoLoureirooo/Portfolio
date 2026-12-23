@@ -13,6 +13,7 @@ import Experience from './Experience.astro';
 import Stack from './Stack.astro';
 import GitHub from './GitHub.astro';
 import Footer from './Footer.astro';
+import Slice from './Slice.astro';
 import ClientHero from './client/ClientHero.astro';
 import ClientServices from './client/ClientServices.astro';
 import ClientWork from './client/ClientWork.astro';
@@ -21,23 +22,23 @@ import ClientContact from './client/ClientContact.astro';
 ---
 
 <main>
-  <!-- Recruiter program (v1). Default-visible → crawlers & no-JS land here. -->
+  <!-- Recruiter program. Default-visible → crawlers & no-JS land here.
+       Four slices (tmux windows), each a row of tiles. Order and numbering =
+       src/lib/windows.ts. Proof (experience, live work) before the skills list. -->
   <div data-view-content="recruiter">
-    <Hero />
-    <About />
-    <Projects />
-    <Experience />
-    <Stack />
-    <GitHub />
+    <Slice layout="master"><Hero /><About /></Slice>
+    <Slice><Experience /></Slice>
+    <Slice layout="work"><Projects /><GitHub /></Slice>
+    <Slice><Stack /></Slice>
   </div>
 
-  <!-- Client program (v2). Shown only when data-view='client'. -->
+  <!-- Client program (v2). Shown only when data-view='client'. One tile per window. -->
   <div data-view-content="client">
-    <ClientHero />
-    <ClientServices />
-    <ClientWork />
-    <ClientAbout />
-    <ClientContact />
+    <Slice><ClientHero /></Slice>
+    <Slice><ClientServices /></Slice>
+    <Slice><ClientWork /></Slice>
+    <Slice><ClientAbout /></Slice>
+    <Slice><ClientContact /></Slice>
   </div>
 </main>
 

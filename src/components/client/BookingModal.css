@@ -49,7 +49,6 @@
   min-width: 0;
   color: var(--green);
   font-size: var(--text-sm);
-  text-shadow: var(--glow-green);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -206,7 +205,6 @@
 .bookmodal__time.is-active {
   color: var(--green);
   border-color: var(--green);
-  text-shadow: var(--glow-green);
 }
 
 .bookmodal__times {
@@ -358,7 +356,6 @@
 }
 .bookmodal__confirm-title {
   color: var(--green);
-  text-shadow: var(--glow-green);
 }
 .bookmodal__confirm a {
   color: var(--accent);

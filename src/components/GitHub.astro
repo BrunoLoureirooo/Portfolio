@@ -1,9 +1,12 @@
 ---
-// GitHub — the activity section. Thin shell now: fetch the build-time data and
-// mount the live island. All the mock/markup that used to live here moved into
-// src/lib/github.ts (data) and Activity.tsx/.css (UI). See docs/features/github-data.md.
+// GitHub — two tiles side by side in window 3: Activity (stats, heatmap,
+// languages) and the live git log. Thin shell: fetch the build-time data and
+// mount the islands. Astro components render no wrapper, so both tiles land
+// directly in the Slice grid. Data lives in src/lib/github.ts, UI in the
+// islands. See docs/features/github-data.md.
 import Section from './Section.astro';
 import Activity from './Activity';
+import GitLog from './GitLog';
 import { getGitHubData } from '../lib/github';
 import { useTranslations } from '../i18n/utils';
 
@@ -14,12 +17,41 @@ const t = useTranslations(Astro.currentLocale);
 const data = await getGitHubData();
 ---
 
-<Section id="github" title={t('section.github.title')} cmd={t('section.github.cmd')}>
+<Section id="github" title={t('section.github.title')} cmd={t('section.github.cmd')} meta="gh">
   {/*
     client:visible — Astro server-renders this island for first paint, then
     ships + hydrates its JS only once the section scrolls into view. After
-    hydration it polls /api/activity every ~5 min. `data` is a superset of the
-    island's ActivityData prop; langs is passed separately (static, build-time).
+    hydration it follows the page's one shared /api/activity poller (~5 min),
+    the same one GitLog and Projects use.
   */}
   <Activity client:visible initial={data} locale={Astro.currentLocale} />
+  {/*
+    Pre-hydration: open the heatmap on its most recent weeks (right edge) in the
+    server HTML too, so the island's own snap on mount is not a visible jump.
+    On a first visit this section is display:none (audience picker) when this
+    runs, so scrollWidth is 0 and the snap is a no-op; snap again on
+    view:changed, once the program is shown. Stop snapping once the reader has
+    scrolled the heatmap themselves (the island owns it after hydration).
+  */}
+  <script is:inline>
+    (function () {
+      var el = document.currentScript.previousElementSibling.querySelector('.heatmap__scroll');
+      if (!el) return;
+      var moved = false;
+      function snap() {
+        if (moved) return;
+        el.scrollLeft = el.scrollWidth;
+      }
+      el.addEventListener('scroll', function () {
+        moved = el.scrollWidth - el.clientWidth - el.scrollLeft >= 2;
+      }, { passive: true });
+      snap();
+      new ResizeObserver(snap).observe(el);
+      document.addEventListener('view:changed', snap);
+    })();
+  </script>
+</Section>
+
+<Section id="gitlog" title={t('activity.panel.commits')} cmd={t('gitlog.cmd')} meta="gh" filler>
+  <GitLog client:visible initial={data} locale={Astro.currentLocale} />
 </Section>

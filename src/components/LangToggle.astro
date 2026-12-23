@@ -32,27 +32,29 @@ const locales = [
 </div>
 
 <style>
+  /* Square two-cell switch. Colours come from --lt-ink / --lt-field so the
+     parent decides: on the green status bar, ink = black and field = green;
+     on the dark mobile row, ink = amber and field = screen black. The active
+     cell is the inverse (ink as background). */
   .langtoggle {
     display: inline-flex;
-    align-items: center;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-full);
-    overflow: hidden;
+    align-items: stretch;
+    border: 1px solid var(--lt-ink, var(--accent));
   }
   .langtoggle__opt {
+    display: inline-flex;
+    align-items: center;
+    padding: var(--space-2) var(--space-2);
     font-size: var(--text-xs);
-    color: var(--muted);
+    color: var(--lt-ink, var(--accent));
     text-decoration: none;
-    padding: var(--space-1) var(--space-2);
-    transition: color var(--duration-base) var(--ease-out-quart);
   }
-  .langtoggle__opt:hover,
-  .langtoggle__opt:focus-visible {
-    color: var(--accent);
-    text-decoration: none;
+  .langtoggle__opt:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
   .langtoggle__opt.is-active {
-    color: var(--bg);
-    background-color: var(--accent);
+    color: var(--lt-field, var(--bg));
+    background-color: var(--lt-ink, var(--accent));
   }
 </style>

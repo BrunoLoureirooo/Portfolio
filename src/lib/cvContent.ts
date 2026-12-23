@@ -12,6 +12,10 @@ export type CvRole = {
   current: boolean;
   bullets: string[];
   stack: string[]; // inferred from the bullets (CV has no per-role tag field)
+  // The terms the CV sets in **bold** inside this role's bullets (tech the
+  // author chose to highlight), in reading order, metrics left out. Empty when
+  // the PDF gives no font info; callers then use `stack`.
+  highlights: string[];
 };
 
 // Identity / contact block from the CV header — the single source for these
@@ -19,6 +23,9 @@ export type CvRole = {
 // the PDF, right before the Summary header.
 export type CvContact = {
   name: string;
+  // One-line positioning printed under the name ("Full stack developer who
+  // made the leap into DevOps"). Drives the hero tagline + page title.
+  headline: string;
   location: string;
   phone: string;
   email: string;
@@ -143,6 +150,7 @@ function parseExperience(block: string): CvRole[] {
       current: end === null,
       bullets,
       stack: inferStack(bullets),
+      highlights: [], // the merged-text path has no font info
     },
   ];
 }
@@ -169,29 +177,73 @@ function parseSkills(block: string, skip: string): CvSkillGroup[] {
   return groups;
 }
 
-// One visual line of the PDF: its left edge and text.
-type Line = { x: number; text: string };
+// One visual line of the PDF: its left edge, text, and the text pieces with a
+// bold flag (so bold runs can be read back out of the bullets).
+type Seg = { str: string; bold: boolean };
+type Line = { x: number; text: string; segs: Seg[] };
+
+// Is this pdf.js font bold? The real font object (name like "Helvetica-Bold",
+// plus a `bold` flag) sits in the page's commonObjs once its operator list has
+// been loaded. Any lookup failure just means "not bold".
+function isBoldFont(page: { commonObjs: { get(id: string): unknown } }, id: string): boolean {
+  try {
+    const f = page.commonObjs.get(id) as { name?: string; bold?: boolean } | undefined;
+    return !!f && (f.bold === true || /bold|black|heavy/i.test(f.name ?? ''));
+  } catch {
+    return false;
+  }
+}
 
 async function extractCvLines(file: string): Promise<Line[]> {
   const buf = await readFile(file);
   const pdf = await getDocumentProxy(new Uint8Array(buf));
   const lines: Line[] = [];
   for (let n = 1; n <= pdf.numPages; n++) {
-    const { items } = await (await pdf.getPage(n)).getTextContent();
-    const rows = new Map<number, { x: number; str: string }[]>();
+    const page = await pdf.getPage(n);
+    const { items } = await page.getTextContent();
+    await page.getOperatorList(); // loads the fonts, so isBoldFont can see them
+    const bold = new Map<string, boolean>();
+    const rows = new Map<number, { x: number; str: string; bold: boolean }[]>();
     for (const it of items) {
       if (!('str' in it) || !it.str) continue;
+      if (!bold.has(it.fontName)) bold.set(it.fontName, isBoldFont(page, it.fontName));
       const y = Math.round(it.transform[5]);
-      rows.set(y, [...(rows.get(y) ?? []), { x: it.transform[4], str: it.str }]);
+      const seg = { x: it.transform[4], str: it.str, bold: bold.get(it.fontName)! };
+      rows.set(y, [...(rows.get(y) ?? []), seg]);
     }
     for (const [, row] of [...rows].sort((a, b) => b[0] - a[0])) {
       row.sort((a, b) => a.x - b.x);
       const text = row.map((r) => r.str).join('').replace(/\s+/g, ' ').trim();
       if (!text) continue;
-      lines.push({ x: row[0].x, text });
+      lines.push({ x: row[0].x, text, segs: row.map(({ str, bold }) => ({ str, bold })) });
     }
   }
   return lines;
+}
+
+// Bold runs → highlight terms. Consecutive bold pieces join into one term
+// (pdf.js splits "ASP.NET Core" into pieces, and a term can wrap onto the next
+// line); whitespace pieces don't break a run. Terms with a digit are metrics
+// ("1/4 of the time", "200+ endpoints"), not skills, so they're dropped
+// unless they're a known tech name (".NET 8"). Deduped, in reading order.
+function boldTerms(segs: Seg[], max = 12): string[] {
+  const runs: string[] = [];
+  let cur = '';
+  for (const { str, bold } of segs) {
+    if (!str.trim()) {
+      if (cur) cur += ' ';
+    } else if (bold) {
+      cur += str;
+    } else if (cur) {
+      runs.push(cur);
+      cur = '';
+    }
+  }
+  if (cur) runs.push(cur);
+  const terms = runs
+    .map((r) => r.replace(/\s+/g, ' ').replace(/^[\s,.;:()]+|[\s,.;:()]+$/g, ''))
+    .filter((r) => r && (!/\d/.test(r) || TECH.includes(r)));
+  return [...new Set(terms)].slice(0, max);
 }
 
 // For a CV without date ranges: a role header is a non-bullet line at the left
@@ -206,13 +258,19 @@ function parseUndatedRoles(lines: Line[], h: Headers): CvRole[] {
   const margin = Math.min(...block.map((l) => l.x));
 
   const roles: CvRole[] = [];
-  for (const { x, text } of block) {
+  const segs: Seg[][] = []; // bullet pieces per role, for boldTerms
+  for (const { x, text, segs: lineSegs } of block) {
     const role = roles[roles.length - 1];
     if (/^[●•]/.test(text)) {
       role?.bullets.push(text.replace(/^[●•]\s*/, ''));
+      // A new bullet ends any bold run from the previous one.
+      segs[segs.length - 1]?.push({ str: '•', bold: false }, ...lineSegs);
     } else if (x > margin + 1 && role?.bullets.length) {
       role.bullets[role.bullets.length - 1] += ` ${text}`;
+      // Wrapped line: a space joins a bold term that continues across it.
+      segs[segs.length - 1]?.push({ str: ' ', bold: false }, ...lineSegs);
     } else {
+      segs.push([]);
       const current = /\s(Current|Present|Atual)$/i.test(text);
       const [title, ...rest] = text.replace(/\s(Current|Present|Atual)$/i, '').split(',');
       roles.push({
@@ -223,10 +281,15 @@ function parseUndatedRoles(lines: Line[], h: Headers): CvRole[] {
         current,
         bullets: [],
         stack: [],
+        highlights: [],
       });
     }
   }
-  return roles.map((r) => ({ ...r, stack: inferStack(r.bullets) }));
+  return roles.map((r, i) => ({
+    ...r,
+    stack: inferStack(r.bullets),
+    highlights: boldTerms(segs[i] ?? []),
+  }));
 }
 
 // Pull the identity block out of the CV header (the text before "Summary").
@@ -242,12 +305,16 @@ function parseContact(header: string): CvContact {
     const found = first(re);
     return found && !/^https?:/i.test(found) ? `https://${found}` : found;
   };
-  // Location, when present, sits between the name and the first "•" and has a comma.
-  const lead = header.slice(name.length).split('•')[0]?.trim() ?? '';
+  // The lead is whatever sits between the name and the first "•". With a comma
+  // it is a location ("Leiria, Portugal"); without one it is the headline. The
+  // phone number shares that slot (it comes before the first "•"), so strip it.
+  const phone = first(/\+\d[\d ]{6,}\d/);
+  const lead = header.slice(name.length).split('•')[0]?.replace(phone, '').trim() ?? '';
   return {
     name,
+    headline: lead.includes(',') ? '' : lead,
     location: lead.includes(',') ? lead : '',
-    phone: first(/\+\d[\d ]{6,}\d/),
+    phone,
     email: first(/[\w.+-]+@[\w-]+\.[\w.-]+/),
     linkedin: url(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[^\s•]+/i),
     github: url(/(?:https?:\/\/)?(?:www\.)?github\.com\/[^\s•]+/i),
@@ -256,14 +323,26 @@ function parseContact(header: string): CvContact {
 
 // A blank contact — the fallback shape when parsing can't run at all.
 const EMPTY_CONTACT: CvContact = {
-  name: '', location: '', phone: '', email: '', linkedin: '', github: '',
+  name: '', headline: '', location: '', phone: '', email: '', linkedin: '', github: '',
 };
+
+// Memo: one parse per locale per build (many components ask for the CV).
+const cache = new Map<string, Promise<CvContent>>();
 
 // Public entry: read the locale's CV and parse it. Any failure — missing file,
 // extraction error, or headers that moved — returns empty content so callers
 // fall back to their static defaults. The build never breaks on a bad parse.
-export async function getCvContent(locale: string | undefined): Promise<CvContent> {
+export function getCvContent(locale: string | undefined): Promise<CvContent> {
   const key = locale === 'pt' ? 'pt' : 'en';
+  let hit = cache.get(key);
+  if (!hit) {
+    hit = parseCv(key);
+    cache.set(key, hit);
+  }
+  return hit;
+}
+
+async function parseCv(key: 'en' | 'pt'): Promise<CvContent> {
   const h = HEADERS[key];
   try {
     const text = await extractCvText(CV_FILE[key]);
