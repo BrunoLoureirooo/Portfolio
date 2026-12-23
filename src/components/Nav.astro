@@ -271,6 +271,15 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
       --lt-ink: var(--accent);
       --lt-field: var(--bg);
     }
+    /* The actions share the full row: each block grows, label centred. */
+    .nav__right {
+      align-items: stretch;
+    }
+    .nav__right > :global(*),
+    .nav__right :global(.langtoggle__opt) {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
     /* On the dark actions row the switch reads in the page colours. */
     .nav__switch {
       color: var(--green);
