@@ -9,6 +9,7 @@
 import '../styles/tokens.css';
 import '../styles/global.css';
 import Nav from '../components/Nav.astro';
+import LangToggle from '../components/LangToggle.astro';
 import EntryMoment from '../components/EntryMoment.astro';
 import SEO from '../components/SEO.astro';
 import Analytics from '../components/Analytics.astro';
@@ -104,6 +105,10 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
           </div>
           <p class="titlebar__title">{titlePre}<span id="tb-path">~/dev</span>{titlePost}</p>
           <div class="titlebar__meta">
+            <!-- The nav (and its EN/PT toggle) is hidden on the audience
+                 selector, so the selector gets its own copy here, like a
+                 bar's keyboard-layout module beside the clock. -->
+            <div class="titlebar__lang"><LangToggle /></div>
             <span class="titlebar__enc">UTF-8</span>
             <time class="titlebar__clock" id="clock" aria-label={t('chrome.clock')}
               >--:--:--</time
@@ -327,12 +332,29 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
   }
 
   .titlebar__meta {
+    grid-column: 3; /* stays right when the title column drops on phones */
     justify-self: end;
     display: flex;
     align-items: center;
     gap: var(--space-3);
     font-size: var(--text-xs);
     color: var(--muted);
+  }
+
+  /* Language toggle: shown only on the audience selector (the nav, which
+     holds the other copy, is hidden there). A zero-height box so the toggle
+     never changes the bar's height; it overflows its line, centred. */
+  .titlebar__lang {
+    display: none;
+    height: 0;
+    align-items: center;
+  }
+  :global([data-view='ask']) .titlebar__lang {
+    display: flex;
+  }
+  .titlebar__lang :global(.langtoggle__opt) {
+    padding: 0.125rem var(--space-2);
+    line-height: 1.25;
   }
 
   /* Tabular numbers so the ticking seconds don't shift width. */
@@ -382,6 +404,21 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
     .titlebar {
       padding-block: var(--space-2);
       border-radius: 0;
+    }
+    /* The toggle takes the encoding label's place; each cell is 44px wide
+       and its tap area reaches 44px tall past the slim bar. */
+    :global([data-view='ask']) .titlebar__enc {
+      display: none;
+    }
+    .titlebar__lang :global(.langtoggle__opt) {
+      position: relative;
+      justify-content: center;
+      min-width: 2.75rem;
+    }
+    .titlebar__lang :global(.langtoggle__opt)::before {
+      content: '';
+      position: absolute;
+      inset: -0.8125rem 0;
     }
   }
 
