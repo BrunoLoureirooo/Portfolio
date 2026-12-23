@@ -4,6 +4,7 @@
 // useGitHubData poller. Server-rendered by Astro for first paint, then
 // refreshed every ~5 min. Recent commits live in the GitLog tile beside this
 // one. See docs/features/github-data.md.
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import type { GitHubData } from '../lib/github';
 import { useGitHubData } from '../lib/useGitHubData';
 import { useTranslations } from '../i18n/utils';
@@ -34,6 +35,30 @@ export default function Activity({ initial, locale }: Props) {
   const data = useGitHubData(initial);
   const t = useTranslations(locale);
 
+  // Where the heatmap overflows (phones/tablets) open on the right edge, the most
+  // recent weeks, with older ones a scroll left away. `pinned` stays true until the
+  // reader scrolls away from the end, so poller re-renders and resizes re-snap to
+  // the end only while they haven't.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);
+  const snapToEnd = () => {
+    const el = scrollRef.current;
+    if (el && pinned.current) el.scrollLeft = el.scrollWidth;
+  };
+  // On mount, honour where the reader already is (the inline script in GitHub.astro has already snapped it to the end, so scrollLeft 0 here means the reader went there).
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (el) pinned.current = el.scrollWidth - el.clientWidth - el.scrollLeft < 2;
+  }, []);
+  useLayoutEffect(snapToEnd, [data.cells]);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(snapToEnd);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
   const stats = [
     { value: data.totalContributions.toLocaleString(), label: t('activity.stat.contributions') },
     { value: `${data.currentStreak}d`, label: t('activity.stat.current') },
@@ -61,7 +86,14 @@ export default function Activity({ initial, locale }: Props) {
         <figcaption class="heatmap__caption">
           {data.totalContributions.toLocaleString()} {t('activity.heatmap.caption')}
         </figcaption>
-        <div class="heatmap__scroll">
+        <div
+          class="heatmap__scroll"
+          ref={scrollRef}
+          onScroll={(e) => {
+            const el = e.currentTarget;
+            pinned.current = el.scrollWidth - el.clientWidth - el.scrollLeft < 2;
+          }}
+        >
           <div class="heatmap__grid" role="img" aria-label={`${data.totalContributions} ${t('activity.heatmap.caption')}`}>
             {data.cells.map((c, i) => (
               <span class="heatmap__cell" data-level={c.level} key={i} />
