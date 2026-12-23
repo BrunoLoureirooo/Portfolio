@@ -293,6 +293,33 @@ const block = blockName(name);
     opacity: 0;
   }
 
+  /* ---- Phones: the same pane, packed for a vertical screen ----
+     Prompt matches the other tiles (13px), the tagline steps down to 18px
+     (two lines, not three), tighter gaps, and the three action blocks get
+     narrower padding so they share one row instead of wrapping to two. */
+  @media (max-width: 640px) {
+    .hero__cmd {
+      font-size: var(--text-sm);
+      margin-bottom: var(--space-4);
+    }
+    .hero__name {
+      margin-bottom: var(--space-4);
+    }
+    .hero__tagline {
+      font-size: var(--text-lg);
+      margin-bottom: var(--space-6);
+    }
+    .hero__facts {
+      margin-bottom: var(--space-6);
+    }
+    .hero__links {
+      gap: var(--space-2);
+    }
+    .blk {
+      padding-inline: var(--space-3);
+    }
+  }
+
   /* ---- Reduced motion: no blink, caret pinned solid ---- */
   @media (prefers-reduced-motion: reduce) {
     .caret {
