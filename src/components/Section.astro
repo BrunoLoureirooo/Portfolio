@@ -43,7 +43,7 @@ const p = paneOf(id);
 const name = p ? t(p.key) : id;
 // "2:experience" for a window's first pane, "3.2:github" for the others.
 const label = p ? `${p.pane > 1 ? `${p.win}.${p.pane}` : p.win}:${name}` : name;
-// Window 1 is above the fold: it never waits on scroll.
+// Window 1 prints when its program opens (each tile still as it scrolls in).
 const reveal = (p?.win ?? 1) > 1;
 ---
 
@@ -315,7 +315,7 @@ const reveal = (p?.win ?? 1) > 1;
 <script>
   import { setTyped } from '../lib/typed';
 
-  // Scroll reveal, terminal style. When a tile (window 2+) scrolls in, its
+  // Scroll reveal, terminal style. When a tile scrolls in, its
   // command types itself, then the output "prints": blocks pop in, in order,
   // at full opacity (hard cuts, no fades). Rules:
   //  - Content is visible in the HTML; it is hidden only by this script, so
@@ -422,7 +422,8 @@ const reveal = (p?.win ?? 1) > 1;
   }
 
   // Runs the tile's animation `delay` ms from now; returns when (from now)
-  // its output has finished printing, so the next tile can follow on.
+  // its output has finished printing, so a tile that came into view with it
+  // can follow on.
   function play(s: State, delay = 0) {
     if (s.started) return delay;
     s.started = true;
@@ -463,50 +464,69 @@ const reveal = (p?.win ?? 1) > 1;
     }
   }
 
-  // Window 1 prints as its program opens: on load when that program is on
-  // screen, and each time it is picked (audience selector, nav switch). Its
-  // tiles go one after the other, starting at once — never waiting on scroll.
-  // Only tiles with a typed command take part (the client pitch has none).
-  function intro(view: string | undefined) {
-    let at = 0;
+  // Each tile prints when it itself scrolls into view (its top past 80% of
+  // the screen, below the sticky chrome) — never chained to another tile, so
+  // nothing types off screen. Tiles that come into view together (side-by-side
+  // panes, the first screen) go one after the other, in page order: each
+  // follows on once the one before has printed, but waits STAGGER_MS at most.
+  const CHROME = 88; // sticky title bar + window bar (px)
+  const STAGGER_MS = 600;
+  const io = new IntersectionObserver(
+    (entries) => {
+      let at = 0;
+      entries.sort((a, b) =>
+        a.target.compareDocumentPosition(b.target) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      );
+      for (const e of entries) {
+        const s = pending.get(e.target as HTMLElement);
+        if (!s) continue;
+        if (e.isIntersecting) at = Math.min(play(s, at), at + STAGGER_MS);
+        else if (s.started || e.boundingClientRect.bottom <= (e.rootBounds?.top ?? 0))
+          finish(s.tile); // scrolled past
+      }
+    },
+    { rootMargin: `-${CHROME}px 0px -20% 0px` },
+  );
+
+  // Hide a tile and wait for it to scroll in. Re-observing makes the observer
+  // report it afresh, so a replayed tile already on screen starts at once.
+  function arm(tile: HTMLElement) {
+    hide(tile);
+    tile.removeAttribute('data-pre'); // hide() holds it now
+    io.unobserve(tile);
+    io.observe(tile);
+  }
+
+  // Window 1 prints each time its program opens (load, audience selector, nav
+  // switch). Only tiles with a typed command take part (the client pitch has
+  // none).
+  function opening(view: string | undefined) {
     document
       .querySelectorAll<HTMLElement>(`[data-view-content="${view}"] .tile[data-win="1"]`)
       .forEach((tile) => {
         if (!tile.querySelector('[data-cmd]')) return;
         finish(tile); // a replay: settle the last run first
-        hide(tile);
-        tile.removeAttribute('data-pre'); // hide() holds it now
-        at = play(pending.get(tile)!, at);
+        arm(tile);
       });
   }
 
   if (!reduce) {
-    intro(document.documentElement.dataset.view);
-    document.addEventListener('view:changed', (e) => intro((e as CustomEvent).detail));
-    const vh = window.innerHeight;
+    opening(document.documentElement.dataset.view);
+    document.addEventListener('view:changed', (e) => {
+      // The switch sends the page to the top, smoothly (scroll-behavior). Land
+      // there now: mid-scroll, window 1 is above the screen and would count as
+      // jumped past, so it would show at once instead of printing.
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      opening((e as CustomEvent).detail);
+    });
     document.querySelectorAll<HTMLElement>('.tile[data-reveal]').forEach((tile) => {
       const r = tile.getBoundingClientRect();
-      // Already on screen (or above it) at load: leave it alone.
-      if (r.height && r.top < vh * 0.8) return;
-      hide(tile);
+      // Already above the screen at load (restored scroll): leave it alone.
+      if (r.height && r.bottom <= CHROME) return;
+      arm(tile);
     });
     document.documentElement.classList.add('js-reveal');
     finishUpTo(decodeURIComponent(location.hash.slice(1)));
-
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          const s = pending.get(e.target as HTMLElement);
-          if (!s) continue;
-          if (e.isIntersecting) play(s);
-          else if (s.started || e.boundingClientRect.bottom < 0) finish(s.tile); // scrolled past
-        }
-      },
-      // Fires when the tile's top crosses 80% down the viewport — independent
-      // of tile height, so tall tiles don't need extra scrolling.
-      { rootMargin: '0px 0px -20% 0px' },
-    );
-    pending.forEach((_, tile) => io.observe(tile));
 
     // A tall tile stays "intersecting" while you scroll through it, so the
     // observer alone can't tell you've moved on. Once a printing tile's top
