@@ -65,8 +65,7 @@ const block = blockName(name);
       <p class="hero__cmd">
         <span class="hero__user">bruno@portfolio</span><span class="hero__mark"
           >:~$</span
-        > <span data-cmd>{t('hero.cmd')}</span><span class="hero__caret" aria-hidden="true"
-        ></span>
+        > <span data-cmd>{t('hero.cmd')}</span>
       </p>
 
       <div class="pane__out">
@@ -177,10 +176,16 @@ const block = blockName(name);
     font-size: var(--text-xl);
     line-height: var(--leading-snug);
     color: var(--accent);
+    --tk-bg: var(--accent);
     margin-bottom: var(--space-8);
     /* Reserve the line so typing doesn't reflow the layout. */
     min-height: 1.4em;
     max-width: 40ch;
+  }
+
+  /* While typing, the next character is the caret (global.css .tk). */
+  .hero__tagline[data-typing] .caret {
+    visibility: hidden;
   }
 
   /* Block caret — terminal idiom. step-end gives a hard on/off blink. */
@@ -281,19 +286,6 @@ const block = blockName(name);
     flex: 1;
   }
 
-  /* Solid block caret on the prompt while `whoami` types (Section.astro
-     toggles .is-typing); gone once the output prints. */
-  .hero__caret {
-    display: none;
-    width: 0.6em;
-    height: 1.05em;
-    margin-left: 0.15em;
-    vertical-align: text-bottom;
-    background-color: var(--fg);
-  }
-  :global(html.js-reveal .tile.is-typing) .hero__caret {
-    display: inline-block;
-  }
   /* Until the print starts (Section.astro, data-pre): banner and prompt
      show, the command and output wait. */
   :global(.tile[data-pre]) [data-cmd],
@@ -311,6 +303,8 @@ const block = blockName(name);
 </style>
 
 <script>
+  import { setTyped } from '../lib/typed';
+
   // Typewriter, progressive enhancement: the full text is already in the DOM
   // (screen readers + no-JS see it). With motion allowed we clear the amber
   // tagline and type it back ~42ms/char once the hero's output prints
@@ -325,15 +319,18 @@ const block = blockName(name);
   function typeOn(el: HTMLElement, delay: number) {
     const full = el.dataset.full ?? el.textContent ?? '';
     el.dataset.full = full;
-    el.textContent = '';
     const mine = (runs.get(el) ?? 0) + 1;
     runs.set(el, mine);
     let i = 0;
+    const p = el.parentElement;
+    p?.setAttribute('data-typing', ''); // the block caret is the next character
+    setTyped(el, full, 0);
     const step = () => {
       if (runs.get(el) !== mine) return;
       i += 1;
-      el.textContent = full.slice(0, i);
+      setTyped(el, full, i);
       if (i < full.length) window.setTimeout(step, speed);
+      else p?.removeAttribute('data-typing');
     };
     window.setTimeout(step, delay);
   }

@@ -22,6 +22,19 @@ html {
   caret-color: var(--green);
 }
 
+/* Typewriter text (src/lib/typed.ts): the untyped rest is laid out but
+   hidden; the next character is the caret, so typing moves nothing. */
+.tk,
+.tr {
+  visibility: hidden;
+}
+.is-typing .tk,
+[data-typing] .tk {
+  visibility: visible;
+  background-color: var(--tk-bg, var(--fg));
+  color: var(--bg);
+}
+
 body {
   min-height: 100vh;
   background-color: var(--bg);

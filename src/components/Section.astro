@@ -179,8 +179,9 @@ const reveal = (p?.win ?? 1) > 1;
     color: var(--accent);
   }
 
-  /* Block caret after the command: shown while it types and prints, then
-     removed (hard on/off, no fade). */
+  /* Block caret after the command: shown once it has typed, while it prints,
+     then removed (hard on/off, no fade). While typing, the caret is the next
+     character itself (typed.ts), so nothing moves. */
   .tile__caret {
     display: none;
     width: 0.6em;
@@ -189,7 +190,7 @@ const reveal = (p?.win ?? 1) > 1;
     vertical-align: text-bottom;
     background-color: var(--fg);
   }
-  :global(html.js-reveal) .tile.is-printing .tile__caret {
+  :global(html.js-reveal) .tile.is-printing:not(.is-typing) .tile__caret {
     display: inline-block;
     animation: tile-caret-blink 0.8s steps(1, end) infinite;
   }
@@ -286,6 +287,8 @@ const reveal = (p?.win ?? 1) > 1;
 </style>
 
 <script>
+  import { setTyped } from '../lib/typed';
+
   // Scroll reveal, terminal style. When a tile (window 2+) scrolls in, its
   // command types itself, then the output "prints": blocks pop in, in order,
   // at full opacity (hard cuts, no fades). Rules:
@@ -337,10 +340,11 @@ const reveal = (p?.win ?? 1) > 1;
       // Hold the prompt line at its full height: on narrow screens the
       // command wraps, and typing it would otherwise push the tile down a line.
       line.style.minHeight = `${line.offsetHeight}px`;
-      cmd.dataset.full = cmd.textContent ?? '';
-      // A zero-width space, not '': an empty command would let the space
-      // before it collapse, then pop back when typing starts (a layout shift).
-      cmd.textContent = '​';
+      const full = cmd.textContent ?? '';
+      cmd.dataset.full = full;
+      // The whole command stays laid out, just not yet shown (setTyped), so
+      // typing it moves nothing.
+      setTyped(cmd, full, 0);
     }
     const out = tile.querySelector('[data-out]');
     // Only what the command prints is hidden: a prompt line drawn inside the
@@ -403,7 +407,7 @@ const reveal = (p?.win ?? 1) > 1;
     const speed = full ? Math.min(30, CMD_MS / full.length) : 0;
     at(0, () => tile.classList.add('is-printing', 'is-typing'));
     // 1. type the command, one character per tick
-    for (let i = 1; i <= full.length; i++) at(i * speed, () => cmd && (cmd.textContent = full.slice(0, i)));
+    for (let i = 1; i <= full.length; i++) at(i * speed, () => cmd && setTyped(cmd, full, i));
     at(full.length * speed, () => tile.classList.remove('is-typing'));
     // 2. print the output: at most ~20 steps, batching blocks on long tiles
     const start = full.length * speed + 60;
