@@ -65,7 +65,8 @@ const block = blockName(name);
       <p class="hero__cmd">
         <span class="hero__user">bruno@portfolio</span><span class="hero__mark"
           >:~$</span
-        > <span data-type-cmd>{t('hero.cmd')}</span>
+        > <span data-cmd>{t('hero.cmd')}</span><span class="hero__caret" aria-hidden="true"
+        ></span>
       </p>
 
       <div class="pane__out">
@@ -272,26 +273,36 @@ const block = blockName(name);
   }
 
   /* ---- Motion: the one authored moment ----
-     After `whoami` has typed (~250ms), the output pops in with one hard cut
-     — like stdout appearing — no fade or slide. `backwards` holds the hidden
-     state during the delay; steps(1) makes the change instant. */
+     Section.astro's reveal script types `whoami`, then pops the output in
+     block by block with hard cuts (no fade or slide), as every tile does. */
   .pane__out {
     display: flex;
     flex-direction: column;
     flex: 1;
-    animation: out-pop 1ms steps(1) 300ms backwards;
-  }
-  @keyframes out-pop {
-    from {
-      opacity: 0;
-    }
   }
 
-  /* ---- Reduced motion: no attach, no blink, caret pinned solid ---- */
+  /* Solid block caret on the prompt while `whoami` types (Section.astro
+     toggles .is-typing); gone once the output prints. */
+  .hero__caret {
+    display: none;
+    width: 0.6em;
+    height: 1.05em;
+    margin-left: 0.15em;
+    vertical-align: text-bottom;
+    background-color: var(--fg);
+  }
+  :global(html.js-reveal .tile.is-typing) .hero__caret {
+    display: inline-block;
+  }
+  /* Until the print starts (Section.astro, data-pre): banner and prompt
+     show, the command and output wait. */
+  :global(.tile[data-pre]) [data-cmd],
+  :global(.tile[data-pre]) .pane__out {
+    opacity: 0;
+  }
+
+  /* ---- Reduced motion: no blink, caret pinned solid ---- */
   @media (prefers-reduced-motion: reduce) {
-    .pane__out {
-      animation: none;
-    }
     .caret {
       animation: none;
       opacity: 1;
@@ -301,9 +312,9 @@ const block = blockName(name);
 
 <script>
   // Typewriter, progressive enhancement: the full text is already in the DOM
-  // (screen readers + no-JS see it). With motion allowed we clear it and type
-  // it back ~42ms/char: first the `whoami` command, then (after the panes
-  // attach, see the CSS delays) the amber tagline. Reduced motion: no typing.
+  // (screen readers + no-JS see it). With motion allowed we clear the amber
+  // tagline and type it back ~42ms/char once the hero's output prints
+  // (`whoami` itself is typed by Section.astro). Reduced motion: no typing.
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const speed = 42; // matches --type-speed
 
@@ -327,7 +338,6 @@ const block = blockName(name);
     window.setTimeout(step, delay);
   }
 
-  const cmd = document.querySelector<HTMLElement>('[data-type-cmd]');
   const tagline = document.querySelector<HTMLElement>(
     '[data-typewriter] .hero__tagline-text',
   );
@@ -343,18 +353,14 @@ const block = blockName(name);
     if (p.offsetHeight) p.style.minHeight = `${p.offsetHeight}px`;
   }
 
-  if (!reduce) {
-    if (cmd) typeOn(cmd, 0);
-    if (tagline) {
+  if (!reduce && tagline) {
+    reserve(tagline);
+    // Section.astro prints the hero when the recruiter program opens (load,
+    // or picked later) and sends `tile:output` just before the output pops
+    // in: the tagline types from there, so it re-types on every (re)show.
+    document.getElementById('hero')?.addEventListener('tile:output', () => {
       reserve(tagline);
-      typeOn(tagline, 700); // after the output pane has attached
-    }
-    // Re-type the tagline when the recruiter program is (re)shown (DESIGN §8).
-    document.addEventListener('view:changed', (e) => {
-      if (tagline && (e as CustomEvent).detail === 'recruiter') {
-        reserve(tagline);
-        typeOn(tagline, 0);
-      }
+      typeOn(tagline, 0);
     });
   }
 </script>
