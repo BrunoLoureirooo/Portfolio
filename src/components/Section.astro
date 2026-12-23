@@ -276,6 +276,31 @@ const reveal = (p?.win ?? 1) > 1;
     .tile--filler .tile__body {
       padding-bottom: var(--tile-pad);
     }
+    /* The sticky chrome is two rows tall here: land jumps below it. */
+    .tile {
+      scroll-margin-top: 8.5rem;
+    }
+  }
+
+  /* Phones: the prompt line steps down to 13px so most commands fit beside
+     the prompt, and a command that doesn't wraps whole onto its own line
+     (never "ls -" / "la ~/projects"). Less air under it. */
+  @media (max-width: 640px) {
+    .tile__cmd {
+      margin-bottom: var(--space-4);
+      font-size: var(--text-sm);
+    }
+    .tile__cmd [data-cmd] {
+      white-space: nowrap;
+      /* Room for the caret inside the unbreakable command, so the caret
+         never wraps onto a line of its own when it appears (layout shift). */
+      padding-right: 1.35em;
+    }
+    /* The caret draws into that room: its margin cancels the space before it
+       and its own width, so it adds no width to the line. */
+    .tile__caret {
+      margin-left: -1.2em;
+    }
   }
 
   /* Printing: the filler stays hidden with the tile's output and appears,
