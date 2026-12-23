@@ -45,10 +45,10 @@ export default function Activity({ initial, locale }: Props) {
     const el = scrollRef.current;
     if (el && pinned.current) el.scrollLeft = el.scrollWidth;
   };
-  // On mount, honour where the reader already is (the server HTML is pre-snapped to the end).
+  // On mount, honour where the reader already is (the inline script in GitHub.astro has already snapped it to the end, so scrollLeft 0 here means the reader went there).
   useLayoutEffect(() => {
     const el = scrollRef.current;
-    if (el) pinned.current = el.scrollLeft < 2 || el.scrollWidth - el.clientWidth - el.scrollLeft < 2;
+    if (el) pinned.current = el.scrollWidth - el.clientWidth - el.scrollLeft < 2;
   }, []);
   useLayoutEffect(snapToEnd, [data.cells]);
   useLayoutEffect(() => {
