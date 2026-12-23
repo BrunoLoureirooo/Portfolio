@@ -97,7 +97,7 @@ Rendered in `[data-view-content="recruiter"]`. The default program. Windows in o
 - **2 Experience** (`git log --author=bruno --all`) — vertical timeline; square nodes (newest bright green), amber period, **22px** green `Role @ Company`, 15px bullets, muted stack line.
 - **3 Projects** (`ls -la ~/projects`) — square cards, most recently pushed first; title row runs edge to edge and flips to reverse video on hover/focus (no lift, no glow); square amber chips.
 - **4 GitHub** (`gh activity --live`) — one rule-split stats row (not look-alike cards), 53×7 heatmap (GitHub ramp), commits + languages panels (square flat bars). Live via the edge Function; mock fallback.
-- **5 Skills** (`cat ~/.config/skills.toml`) — dense listing: `[Group]` in amber, items inline `a · b · c` at 18px, one row per CV group.
+- **5 Skills** (`cat skills.yaml`) — the file itself: each CV group a lowercase YAML key (`platform:`), items a `  - Kubernetes` list at 18px (columns on wide screens). Keys, `:` and `-` in amber (syntax colour), values in fg; the glyphs are aria-hidden, the dl/ul structure stays real.
 
 Status-bar windows: `0:whoami 1:about 2:experience 3:projects 4:github 5:skills`.
 

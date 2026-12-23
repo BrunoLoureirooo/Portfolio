@@ -25,7 +25,7 @@ The v2 site read as "uninspired" for concrete reasons:
 | Hero | name + neofetch box | two **panes**: left `whoami` with a block-character name (real text for AT), right a live `git log` pane from GitHub |
 | Section headings | 16px prompt line + glow | numbered **reverse-video bar** whose number matches the status-bar window |
 | Chips / tabs / links | `border-radius: 9999px` | square blocks |
-| Skills | amber pill cloud | dense TOML-style listing |
+| Skills | amber pill cloud | `skills.yaml` listing (amber keys and `-` markers) |
 | Glow | every green heading | the hero name only |
 | Width | 1080px window | 1360px window |
 

@@ -25,18 +25,26 @@ const groups = skills.length
 ---
 
 <Section id="stack" title={t('section.skills.title')} cmd={t('section.skills.cmd')} meta="cv">
-  {/* A dense config-file listing (like the `cat skills.toml` the bar runs):
-      one row per group, `[Group]` on the left, items inline on the right.
-      Replaces the 30-pill tag cloud: same data, scannable in one pass. */}
-  <dl class="toml">
+  {/* The prompt cats skills.yaml, so the output is that file: each group a
+      key (`platform:`), its items a block sequence (`  - Kubernetes`). Keys,
+      the colon and the `-` markers are amber (editor syntax, DESIGN §2a);
+      the punctuation is aria-hidden and the structure stays a real dl/ul, so
+      screen readers get "Platform, list, Kubernetes…", not glyphs. */}
+  <dl class="yaml">
     {
       groups.map((group) => (
-        <div class="toml__row">
-          <dt class="toml__key">[{group.label}]</dt>
+        <div class="yaml__group">
+          <dt class="yaml__key">
+            {group.label.replace(/\/$/, '')}
+            <span aria-hidden="true">:</span>
+          </dt>
           <dd>
-            <ul class="toml__items">
+            <ul class="yaml__items">
               {group.items.map((item) => (
-                <li class="toml__item">{item}</li>
+                <li class="yaml__item">
+                  <span class="yaml__dash" aria-hidden="true">- </span>
+                  {item}
+                </li>
               ))}
             </ul>
           </dd>
@@ -47,48 +55,43 @@ const groups = skills.length
 </Section>
 
 <style>
-  /* No top rule: the prompt line above is the header; rows keep their
-     hairlines as table rules inside the tile. */
-  .toml {
+  .yaml {
     display: grid;
-  }
-
-  .toml__row {
-    display: grid;
-    grid-template-columns: 14rem minmax(0, 1fr);
-    gap: var(--space-2) var(--space-8);
-    padding-block: var(--space-5);
-  }
-
-  /* Group name in amber, like a TOML table header. */
-  .toml__key {
-    font-size: var(--text-lg);
-    font-weight: var(--weight-bold);
-    color: var(--accent);
-  }
-
-  .toml__items {
-    list-style: none;
-    padding: 0;
-    display: flex;
-    flex-wrap: wrap;
+    gap: var(--space-6); /* the blank line between top-level keys */
     font-size: var(--text-lg);
     line-height: var(--leading-normal);
+  }
+
+  /* Key in amber, lowercased like a YAML key (the DOM keeps the CV's case
+     for screen readers). */
+  .yaml__key {
+    color: var(--accent);
+    text-transform: lowercase;
+  }
+
+  /* Items indented two columns under their key. Long groups flow into
+     newspaper columns on wide screens (one column on phones) so the file
+     doesn't run a screen tall; reading order goes down each column. */
+  .yaml__items {
+    list-style: none;
+    padding: 0 0 0 2ch;
+    columns: 20rem;
+    column-gap: var(--space-8);
     color: var(--fg);
   }
-  /* Items separated by a dim middle dot, drawn in CSS so the list stays a
-     clean list for screen readers. */
-  .toml__item:not(:last-child)::after {
-    content: '·';
-    margin-inline: 0.6em;
-    color: var(--dim);
+  /* Hanging indent: a wrapped item lines up after its "- ". */
+  .yaml__item {
+    break-inside: avoid;
+    padding-left: 2ch;
+    text-indent: -2ch;
+  }
+  .yaml__dash {
+    color: var(--accent);
+    white-space: pre;
   }
 
   @media (max-width: 640px) {
-    .toml__row {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .toml__items {
+    .yaml {
       font-size: var(--text-base);
     }
   }

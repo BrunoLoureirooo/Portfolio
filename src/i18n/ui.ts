@@ -46,7 +46,7 @@ export const ui = {
     'section.experience.title': 'Experience',
     'section.experience.cmd': 'git log --author=bruno --all',
     'section.skills.title': 'Skills',
-    'section.skills.cmd': 'cat ~/.config/skills.toml',
+    'section.skills.cmd': 'cat skills.yaml',
     'section.github.title': 'GitHub activity',
     'section.github.cmd': 'gh activity --live',
 
@@ -238,7 +238,7 @@ export const ui = {
     'section.experience.title': 'Experiência',
     'section.experience.cmd': 'git log --author=bruno --all',
     'section.skills.title': 'Competências',
-    'section.skills.cmd': 'cat ~/.config/skills.toml',
+    'section.skills.cmd': 'cat skills.yaml',
     'section.github.title': 'Atividade GitHub',
     'section.github.cmd': 'gh activity --live',
 
