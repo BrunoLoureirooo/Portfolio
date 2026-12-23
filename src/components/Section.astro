@@ -88,19 +88,20 @@ const reveal = (p?.win ?? 1) > 1;
   </div>
 </section>
 {
-  /* Window 1 prints on load, but the reveal script (a module) can run after
-     the first paint. This runs as soon as the tile is parsed: when the tile's
+  /* Window 1 prints on load, and a later tile that starts on the first screen
+     prints when seen, but the reveal script (a module) can run after the
+     first paint. This runs as soon as the tile is parsed: when the tile's
      program is the one on screen, it holds the command and output hidden
      (data-pre) until the reveal script takes over. Self-clears after 3s so a
      failed script never leaves the tile blank. */
-  !reveal && (
+  (
     <script is:inline>
       (function (t) {
         var v = t.closest('[data-view-content]');
         if (
           !v ||
           v.getAttribute('data-view-content') !== document.documentElement.dataset.view ||
-          !t.querySelector('[data-cmd]') ||
+          !(t.hasAttribute('data-reveal') || t.querySelector('[data-cmd]')) ||
           matchMedia('(prefers-reduced-motion: reduce)').matches
         )
           return;
@@ -211,7 +212,8 @@ const reveal = (p?.win ?? 1) > 1;
      its output wait hidden. A tile that draws its own prompt inside the
      output (the hero) hides its parts itself. */
   .tile[data-pre] [data-cmd],
-  .tile[data-pre] .tile__cmd ~ .tile__out {
+  .tile[data-pre] .tile__cmd ~ .tile__out,
+  .tile[data-pre][data-reveal] .tile__out {
     opacity: 0;
   }
 
