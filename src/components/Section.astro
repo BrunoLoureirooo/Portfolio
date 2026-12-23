@@ -18,7 +18,8 @@
 //   cmd        — command shown on the prompt line, e.g. "cat about.md"
 //   meta       — optional right-hand border tag, e.g. "cv" (data source)
 //
-// Scroll reveal (window 2 and later): see the <script> below.
+// Scroll reveal (window 2 and later) and the window-1 print when a program
+// opens: see the <script> below.
 import { paneOf } from '../lib/windows';
 import { useTranslations } from '../i18n/utils';
 
@@ -67,6 +68,31 @@ const reveal = (p?.win ?? 1) > 1;
     </div>
   </div>
 </section>
+{
+  /* Window 1 prints on load, but the reveal script (a module) can run after
+     the first paint. This runs as soon as the tile is parsed: when the tile's
+     program is the one on screen, it holds the command and output hidden
+     (data-pre) until the reveal script takes over. Self-clears after 3s so a
+     failed script never leaves the tile blank. */
+  !reveal && (
+    <script is:inline>
+      (function (t) {
+        var v = t.closest('[data-view-content]');
+        if (
+          !v ||
+          v.getAttribute('data-view-content') !== document.documentElement.dataset.view ||
+          !t.querySelector('[data-cmd]') ||
+          matchMedia('(prefers-reduced-motion: reduce)').matches
+        )
+          return;
+        t.setAttribute('data-pre', '');
+        setTimeout(function () {
+          t.removeAttribute('data-pre');
+        }, 3000);
+      })(document.currentScript.previousElementSibling);
+    </script>
+  )
+}
 
 <style>
   /* The tile frame. Same border/corner treatment as the original whoami pane:
@@ -160,6 +186,14 @@ const reveal = (p?.win ?? 1) > 1;
     display: flex;
     flex-direction: column;
   }
+
+  /* Before the window-1 print starts (see the inline script): the command and
+     its output wait hidden. A tile that draws its own prompt inside the
+     output (the hero) hides its parts itself. */
+  .tile[data-pre] [data-cmd],
+  .tile[data-pre] .tile__cmd ~ .tile__out {
+    opacity: 0;
+  }
 </style>
 
 <script>
@@ -180,7 +214,13 @@ const reveal = (p?.win ?? 1) > 1;
   const WRAP = /^(UL|OL|DL|DIV|SECTION|FIGURE|ARTICLE)$/;
   const SKIP = /^(STYLE|SCRIPT|TEMPLATE|LINK|NOSCRIPT)$/;
 
-  type State = { tile: HTMLElement; blocks: HTMLElement[]; timers: number[]; started: boolean };
+  type State = {
+    tile: HTMLElement;
+    blocks: HTMLElement[];
+    timers: number[];
+    started: boolean;
+    output: boolean; // `tile:output` sent (see play)
+  };
   const pending = new Map<HTMLElement, State>();
 
   // Printable blocks, in document order: descend through wrapper elements
@@ -203,18 +243,24 @@ const reveal = (p?.win ?? 1) > 1;
 
   function hide(tile: HTMLElement) {
     const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
-    if (cmd) {
+    const line = cmd?.parentElement;
+    if (cmd && line) {
       // Hold the prompt line at its full height: on narrow screens the
       // command wraps, and typing it would otherwise push the tile down a line.
-      const line = cmd.parentElement!;
       line.style.minHeight = `${line.offsetHeight}px`;
       cmd.dataset.full = cmd.textContent ?? '';
-      cmd.textContent = '';
+      // A zero-width space, not '': an empty command would let the space
+      // before it collapse, then pop back when typing starts (a layout shift).
+      cmd.textContent = '​';
     }
     const out = tile.querySelector('[data-out]');
-    const blocks = out ? blocksOf(out) : [];
+    // Only what the command prints is hidden: a prompt line drawn inside the
+    // output (the hero's), and anything above it, stays put.
+    const blocks = (out ? blocksOf(out) : []).filter(
+      (b) => !line || line.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING,
+    );
     blocks.forEach((b) => b.classList.add('rv'));
-    pending.set(tile, { tile, blocks, timers: [], started: false });
+    pending.set(tile, { tile, blocks, timers: [], started: false, output: false });
   }
 
   // Print blocks in one hard cut. Some elements carry their own opacity
@@ -241,34 +287,43 @@ const reveal = (p?.win ?? 1) > 1;
       cmd.parentElement!.style.minHeight = '';
     }
     show(s.blocks);
-    tile.classList.remove('is-printing');
+    tile.classList.remove('is-printing', 'is-typing');
     pending.delete(tile);
+    output(s);
   }
 
-  function play(s: State) {
-    if (s.started) return;
+  // Tell the tile's own scripts its output is printing (the hero starts its
+  // tagline typewriter on this). Sent once per run, also on an instant finish.
+  function output(s: State) {
+    if (s.output) return;
+    s.output = true;
+    s.tile.dispatchEvent(new CustomEvent('tile:output'));
+  }
+
+  // Runs the tile's animation `delay` ms from now; returns when (from now)
+  // its output has finished printing, so the next tile can follow on.
+  function play(s: State, delay = 0) {
+    if (s.started) return delay;
     s.started = true;
     const { tile, blocks, timers } = s;
-    tile.classList.add('is-printing');
+    const at = (ms: number, fn: () => void) => timers.push(window.setTimeout(fn, delay + ms));
     const cmd = tile.querySelector<HTMLElement>('[data-cmd]');
     const full = cmd?.dataset.full ?? '';
     const speed = full ? Math.min(30, CMD_MS / full.length) : 0;
+    at(0, () => tile.classList.add('is-printing', 'is-typing'));
     // 1. type the command, one character per tick
-    for (let i = 1; i <= full.length; i++)
-      timers.push(window.setTimeout(() => cmd && (cmd.textContent = full.slice(0, i)), i * speed));
+    for (let i = 1; i <= full.length; i++) at(i * speed, () => cmd && (cmd.textContent = full.slice(0, i)));
+    at(full.length * speed, () => tile.classList.remove('is-typing'));
     // 2. print the output: at most ~20 steps, batching blocks on long tiles
     const start = full.length * speed + 60;
     const steps = Math.min(blocks.length, 20);
     const per = Math.ceil(blocks.length / Math.max(steps, 1));
     const gap = steps ? Math.min(30, OUT_MS / steps) : 0;
-    for (let k = 0; k < steps; k++)
-      timers.push(
-        window.setTimeout(() => {
-          show(blocks.slice(k * per, (k + 1) * per));
-        }, start + k * gap),
-      );
+    at(start, () => output(s));
+    for (let k = 0; k < steps; k++) at(start + k * gap, () => show(blocks.slice(k * per, (k + 1) * per)));
     // 3. drop the caret, done
-    timers.push(window.setTimeout(() => finish(tile), start + steps * gap + 250));
+    at(start + steps * gap + 250, () => finish(tile));
+    return delay + start + steps * gap;
   }
 
   // Finish the tile holding `id`, every pending tile before it on the page
@@ -284,7 +339,26 @@ const reveal = (p?.win ?? 1) > 1;
     }
   }
 
+  // Window 1 prints as its program opens: on load when that program is on
+  // screen, and each time it is picked (audience selector, nav switch). Its
+  // tiles go one after the other, starting at once — never waiting on scroll.
+  // Only tiles with a typed command take part (the client pitch has none).
+  function intro(view: string | undefined) {
+    let at = 0;
+    document
+      .querySelectorAll<HTMLElement>(`[data-view-content="${view}"] .tile[data-win="1"]`)
+      .forEach((tile) => {
+        if (!tile.querySelector('[data-cmd]')) return;
+        finish(tile); // a replay: settle the last run first
+        hide(tile);
+        tile.removeAttribute('data-pre'); // hide() holds it now
+        at = play(pending.get(tile)!, at);
+      });
+  }
+
   if (!reduce) {
+    intro(document.documentElement.dataset.view);
+    document.addEventListener('view:changed', (e) => intro((e as CustomEvent).detail));
     const vh = window.innerHeight;
     document.querySelectorAll<HTMLElement>('.tile[data-reveal]').forEach((tile) => {
       const r = tile.getBoundingClientRect();
