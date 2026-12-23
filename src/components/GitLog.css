@@ -40,3 +40,15 @@
   color: var(--dim);
   font-size: var(--text-sm);
 }
+
+/* Phones: the latest four commits, tighter. The log is a sample of recent
+   work beside the activity panel, and six two-line rows ran most of a
+   screen tall on a vertical phone. */
+@media (max-width: 640px) {
+  .gitlog {
+    gap: var(--space-3);
+  }
+  .gitlog__row:nth-child(n + 5) {
+    display: none;
+  }
+}

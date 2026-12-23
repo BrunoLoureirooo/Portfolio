@@ -149,4 +149,46 @@
     padding-left: 0;
     border-left: 0;
   }
+
+  /* Phones: the 2×2 stats at 22px (not 32) with tight rows, less air between
+     blocks, and one line per language — name, bar, percent — like htop's
+     meters, instead of a name line over a bar line. */
+  .gh__stats {
+    row-gap: var(--space-2);
+    margin-bottom: var(--space-6);
+  }
+  .stat {
+    padding-block: var(--space-1);
+  }
+  .stat__value {
+    font-size: var(--text-xl);
+  }
+  .heatmap {
+    margin-bottom: var(--space-6);
+  }
+  .gh__panels {
+    /* 290px is wider than a 320px phone's tile: never overflow it. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .langs {
+    gap: var(--space-2);
+  }
+  .lang {
+    grid-template-columns: 11ch minmax(0, 1fr) 4ch;
+    align-items: center;
+  }
+  .lang__name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lang__pct {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+  }
+  .lang__track {
+    grid-column: 2;
+    grid-row: 1;
+  }
 }
