@@ -123,6 +123,11 @@ const links = [
     list-style: none;
     padding: 0;
   }
+  /* Hanging indent: a wrapped URL lines up under the link, not under the '- '. */
+  .md__list li {
+    padding-left: 2ch;
+    text-indent: -2ch;
+  }
   .md__list a {
     color: var(--green);
   }
