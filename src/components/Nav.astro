@@ -140,8 +140,13 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
     color: var(--rev-bg);
     text-decoration: none;
   }
-  .nav__tab[aria-current='true']::after {
+  /* The marker's room is always reserved, so marking a window moves no tab. */
+  .nav__tab::after {
     content: '*';
+    visibility: hidden;
+  }
+  .nav__tab[aria-current='true']::after {
+    visibility: visible;
   }
 
   /* Focus on the green field: a screen-black ring just outside the item,
@@ -257,6 +262,28 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
     return chrome ? chrome.offsetHeight : 0;
   }
 
+  // A tab jump scrolls tiles under a resting mouse, which fires pointerenter
+  // on whichever tile slides beneath it. That is not the reader pointing, so
+  // pointer focus is ignored from the click until the page has been still for
+  // a moment. (html's scroll-behavior: smooth makes the real scroll outlast
+  // the tween's own frames, so this watches the scroll itself.)
+  let jumping = false;
+  let settle = 0;
+  function jumpStarted() {
+    jumping = true;
+    clearTimeout(settle);
+    settle = window.setTimeout(() => (jumping = false), 1200); // in case no scroll comes
+  }
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!jumping) return;
+      clearTimeout(settle);
+      settle = window.setTimeout(() => (jumping = false), 200);
+    },
+    { passive: true },
+  );
+
   function tweenScroll(targetY: number, duration = 500) {
     const startY = window.scrollY;
     const dist = targetY - startY;
@@ -285,7 +312,12 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
         window.scrollY -
         chromeOffset() -
         8; // small breathing gap below the chrome
+      jumpStarted();
       tweenScroll(Math.max(0, top));
+      // The clicked window takes focus at once; the observer confirms it as
+      // the scroll lands.
+      const tile = target.closest<HTMLElement>('.tile[data-win]');
+      if (tile) focusTile(tile);
       history.pushState(null, '', id);
     });
   });
@@ -339,7 +371,9 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
   );
   tiles.forEach((tile) => {
     spy.observe(tile);
-    tile.addEventListener('pointerenter', () => focusTile(tile));
+    tile.addEventListener('pointerenter', () => {
+      if (!jumping) focusTile(tile);
+    });
     tile.addEventListener('focusin', () => focusTile(tile));
   });
 </script>
