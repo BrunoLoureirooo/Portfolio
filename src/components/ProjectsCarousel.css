@@ -136,3 +136,12 @@
   margin-left: auto;
   color: var(--dim);
 }
+
+/* Phones: a card takes most of the row (not a fixed 260px), so it is wider
+   and shorter at 390–430px, and the next card always peeks in — at 320px a
+   260px card filled the row and hid that there is more to scroll. */
+@media (max-width: 640px) {
+  .card {
+    flex-basis: 85%;
+  }
+}
