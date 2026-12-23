@@ -348,6 +348,22 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
     }
   }
 
+  /* Phones: the terminal goes full screen, like a terminal app — no page
+     margin or rounded frame eating width and height on a vertical screen,
+     and a slimmer title bar so the sticky chrome stays short. */
+  @media (max-width: 640px) {
+    .window {
+      width: 100%;
+      margin: 0;
+      border: 0;
+      border-radius: 0;
+    }
+    .titlebar {
+      padding-block: var(--space-2);
+      border-radius: 0;
+    }
+  }
+
   /* ---- CRT atmosphere ---------------------------------------------------
      Full-viewport overlay above all content. The subtle flicker rides on
      the container's opacity; scanlines + vignette live in pseudo-elements. */
