@@ -88,7 +88,8 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
   </head>
   <body>
     <div class="window">
-      <!-- Sticky chrome: title bar + nav pin to the viewport as one block. -->
+      <!-- Sticky chrome: title bar + nav pin to the viewport as one block
+           (below 900px only the title bar and window bar pin; see CSS). -->
       <div class="chrome">
         <header class="titlebar">
           <div class="titlebar__dots">
@@ -340,6 +341,25 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
     font-variant-numeric: tabular-nums;
   }
 
+  /* Single column: the chrome stops pinning as one block, so the nav's
+     actions row (beneath the window bar) can scroll away with the page. The
+     title bar pins on its own at a fixed height, and the window bar pins
+     right under it at --titlebar-h (Nav.astro). */
+  @media (max-width: 900px) {
+    .window {
+      --titlebar-h: 2.8125rem; /* 45px: the bar's natural height here */
+    }
+    .chrome {
+      display: contents;
+    }
+    .titlebar {
+      position: sticky;
+      top: 0;
+      z-index: var(--z-sticky);
+      height: var(--titlebar-h);
+    }
+  }
+
   /* The centered title is the first thing to drop on narrow screens —
      dots and clock are the load-bearing chrome. */
   @media (max-width: 640px) {
@@ -353,6 +373,7 @@ const [titlePre, titlePost = ''] = t('chrome.title').split('~/dev');
      and a slimmer title bar so the sticky chrome stays short. */
   @media (max-width: 640px) {
     .window {
+      --titlebar-h: 2.3125rem; /* 37px with the slimmer padding */
       width: 100%;
       margin: 0;
       border: 0;

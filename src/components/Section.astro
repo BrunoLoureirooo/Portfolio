@@ -276,9 +276,10 @@ const reveal = (p?.win ?? 1) > 1;
     .tile--filler .tile__body {
       padding-bottom: var(--tile-pad);
     }
-    /* The sticky chrome is two rows tall here: land jumps below it. */
+    /* Only the title bar + window bar pin here (81px at every width up to
+       900px; the actions row scrolls away): land jumps just below them. */
     .tile {
-      scroll-margin-top: 8.5rem;
+      scroll-margin-top: 5.5rem;
     }
   }
 

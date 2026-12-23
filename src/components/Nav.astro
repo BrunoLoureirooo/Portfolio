@@ -32,40 +32,46 @@ const tabs = tabsOf(recruiterWindows).map((w) => ({ ...w, label: t(w.key) }));
 const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }));
 ---
 
-<nav class="nav" aria-label="Primary">
-  <span class="nav__session" aria-hidden="true">[portfolio]</span>
+<!-- Two parts: the window bar (the nav landmark: session, windows, title)
+     and the actions. Desktop lays them out as one status-bar row; below 900px
+     only the window bar stays pinned and the actions sit beneath it in the
+     page, so they scroll away (one set of controls either way). -->
+<div class="nav">
+  <nav class="nav__bar" aria-label="Primary">
+    <span class="nav__session" aria-hidden="true">[portfolio]</span>
 
-  <ul class="nav__tabs nav__tabs--recruiter">
-    {
-      tabs.map((tab) => (
-        <li>
-          <a class="nav__tab" href={tab.href}>
-            <span class="nav__idx">{tab.n}:</span>
-            <span class="nav__name">{tab.label}</span>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
+    <ul class="nav__tabs nav__tabs--recruiter">
+      {
+        tabs.map((tab) => (
+          <li>
+            <a class="nav__tab" href={tab.href}>
+              <span class="nav__idx">{tab.n}:</span>
+              <span class="nav__name">{tab.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
 
-  <ul class="nav__tabs nav__tabs--client">
-    {
-      clientTabs.map((tab) => (
-        <li>
-          <a class="nav__tab" href={tab.href}>
-            <span class="nav__idx">{tab.n}:</span>
-            <span class="nav__name">{tab.label}</span>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
+    <ul class="nav__tabs nav__tabs--client">
+      {
+        clientTabs.map((tab) => (
+          <li>
+            <a class="nav__tab" href={tab.href}>
+              <span class="nav__idx">{tab.n}:</span>
+              <span class="nav__name">{tab.label}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
 
-  <!-- Phones only: the windows shrink to bare numbers (Hyprland workspaces),
-       so the window in view is named here, like a bar's window-title module.
-       Decorative: each tab keeps its full name for screen readers. Filled by
-       the focus script below. -->
-  <span class="nav__title" aria-hidden="true"></span>
+    <!-- Phones only: the windows shrink to bare numbers (Hyprland workspaces),
+         so the window in view is named here, like a bar's window-title module.
+         Decorative: each tab keeps its full name for screen readers. Filled by
+         the focus script below. -->
+    <span class="nav__title" aria-hidden="true"></span>
+  </nav>
 
   <div class="nav__right">
     <!-- v2 audience switch — a dashed pill (distinct from the solid section
@@ -97,7 +103,7 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
       <span class="nav__cv-arrow" aria-hidden="true">↓</span>
     </a>
   </div>
-</nav>
+</div>
 
 <style>
   /* ---- tmux status bar: the whole row is a reverse-video field ---- */
@@ -111,6 +117,16 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
     font-size: var(--text-sm);
     font-weight: var(--weight-bold);
     line-height: 1;
+  }
+
+  /* The window bar takes the room the window list grows into, so on the
+     one-row bar it lays out exactly as if its items sat in .nav directly. */
+  .nav__bar {
+    display: flex;
+    align-items: stretch;
+    gap: var(--space-4);
+    flex: 1 1 auto;
+    min-width: 0;
   }
 
   .nav__session {
@@ -228,29 +244,32 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
     text-decoration: none;
   }
 
-  /* Single column (tablets and down): two rows. Actions on top, the window
-     list below at full width, so every section stays one tap away. */
+  /* Single column (tablets and down): two rows. The window bar pins under the
+     title bar (BaseLayout unwraps .chrome here and sets --titlebar-h), so
+     every section stays one tap away; the actions row sits beneath it as the
+     top of the page and scrolls away with it. .nav itself unwraps so both
+     rows are children of the tall .window and the bar can stay stuck. */
   @media (max-width: 900px) {
     .nav {
-      flex-wrap: wrap;
+      display: contents;
+    }
+    .nav__bar {
+      position: sticky;
+      top: var(--titlebar-h);
+      z-index: var(--z-sticky);
       gap: 0;
-      padding-inline: 0;
+      background-color: var(--rev-bg);
     }
     .nav__session {
       display: none;
     }
     .nav__right {
-      order: -1;
-      width: 100%;
       justify-content: flex-end;
       padding: var(--space-1) var(--space-2);
       background-color: var(--panel);
       color: var(--fg);
       --lt-ink: var(--accent);
       --lt-field: var(--bg);
-    }
-    .nav__tabs {
-      flex-basis: 100%;
     }
     /* On the dark actions row the switch reads in the page colours. */
     .nav__switch {
@@ -358,9 +377,15 @@ const clientTabs = tabsOf(clientWindows).map((w) => ({ ...w, label: t(w.key) }))
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
   const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
+  // Height of what stays pinned: the whole chrome on the one-row bar; below
+  // 900px the chrome is unwrapped and only the title bar + window bar pin, so
+  // it ends at the bar's sticky top plus its height.
   function chromeOffset(): number {
     const chrome = document.querySelector('.chrome') as HTMLElement | null;
-    return chrome ? chrome.offsetHeight : 0;
+    const bar = document.querySelector('.nav__bar') as HTMLElement | null;
+    if (!chrome) return 0;
+    if (getComputedStyle(chrome).display !== 'contents' || !bar) return chrome.offsetHeight;
+    return (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight;
   }
 
   // A tab jump scrolls tiles under a resting mouse, which fires pointerenter
